@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: How long is the wait</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/queue.js" defer></script>
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Queueing fundamentals · Lesson 2 · about 12 minutes</p>
+<h1>How long is the wait</h1>
+<p class="lede">By the end of this lesson you can measure variability, compute the average time a customer waits in line, and compute the average number of customers in line and in the system.</p>
+
+<span class="note">This lesson covers the second part of Section 1 of the technical note "Queueing Fundamentals" (Feldman and Thomas, UVA-OM-1802), pages 3 and 4. <a href="0001-why-lines-form.html">Lesson 1</a> covered the first part.</span>
+
+<h2 id="cv">Measuring variability</h2>
+
+<p>Lesson 1 showed that variability creates lines. To predict how long the lines are, we need to measure variability.</p>
+
+<p>The standard deviation is the usual measure, but it is an absolute one. A standard deviation of 5 minutes is large when the average service time is 10 seconds. It is small when the average is 1 hour.</p>
+
+<p>The <b>coefficient of variation</b>, CV, is a relative measure. It has no units.</p>
+
+<div class="eq">CV = <span class="frac"><span>standard deviation</span><span>average</span></span></div>
+
+<p>The model uses two of them.</p>
+
+<p><b>CV<sub>a</sub></b> is the standard deviation of the interarrival times divided by the average interarrival time, <var>a</var>.</p>
+
+<p><b>CV<sub>s</sub></b> is the standard deviation of the service times divided by the average service time, <var>s</var>.</p>
+
+<p>If service takes 7 minutes on average with a standard deviation of 7 minutes, CV<sub>s</sub> = 1. If every service takes exactly 7 minutes, CV<sub>s</sub> = 0.</p>
+
+<h2 id="formula">The time in queue</h2>
+
+<p><var>T<sub>q</sub></var> is the average time a customer waits in line before service starts. It can be approximated from five inputs: <var>a</var>, <var>s</var>, <var>m</var>, CV<sub>a</sub> and CV<sub>s</sub>.</p>
+
+<span class="note">For one server this is Kingman's formula: <a href="https://doi.org/10.1017/S0305004100036094">Kingman (1961)</a>, <i>Mathematical Proceedings of the Cambridge Philosophical Society</i> 57, 902–904. For several servers, approximations of this form go back to <a href="https://doi.org/10.1007/BF02532775">Sakasegawa (1977)</a>, <i>Annals of the Institute of Statistical Mathematics</i> 29, 67–75.</span>
+
+<div class="panel">
+<div class="eq"><var>T<sub>q</sub></var> = <var>a</var> ×
+  <span class="frac"><span><var>u</var><sup>√(2(<var>m</var>+1))</sup></span><span>1 − <var>u</var></span></span> ×
+  <span class="frac"><span>CV<sub>a</sub><sup>2</sup> + CV<sub>s</sub><sup>2</sup></span><span>2</span></span></div>
+<p>Here <var>u</var> = <var>s</var> / (<var>m</var> × <var>a</var>) is the utilization from Lesson 1. It must be below 100%.</p>
+</div>
+
+<p>The formula multiplies three factors. The first is the interarrival time. The second is a utilization factor. The third is a variability factor.</p>
+
+<p>If there is no variability, both CVs are 0 and <var>T<sub>q</sub></var> = 0. That is the no-line case from Lesson 1.</p>
+
+<h2 id="example">Worked example</h2>
+
+<p>One server. Customers arrive every 10 minutes on average and service takes 7 minutes on average. Both CVs equal 1.</p>
+
+<ol class="steps">
+  <li>Utilization. <var>u</var> = 7 / (1 × 10) = 0.70.</li>
+  <li>The exponent. √(2 × (1 + 1)) = √4 = 2.</li>
+  <li>The utilization factor. 0.70<sup>2</sup> / (1 − 0.70) = 0.49 / 0.30 = 1.63.</li>
+  <li>The variability factor. (1<sup>2</sup> + 1<sup>2</sup>) / 2 = 1.</li>
+  <li><var>T<sub>q</sub></var> = 10 × 1.63 × 1 = 16.3 minutes.</li>
+</ol>
+
+<p>The server is idle 30% of the time. The average customer still waits 16 minutes, more than twice the service time.</p>
+
+<h2 id="assumptions">What the formula assumes</h2>
+
+<p>The formula gives a long-run average: how the system behaves after it has run for a long time. It is a valid approximation when four things hold.</p>
+
+<ol class="steps">
+  <li>The line has no limit. Every arriving customer joins and stays, however long the line is.</li>
+  <li>The system is in steady state. The patterns of arrivals and service do not change over time.</li>
+  <li>The number of customers is very large.</li>
+  <li>Servers work at the same speed whatever the length of the line.</li>
+</ol>
+
+<p>It is an average. A customer who arrives in a quiet moment does not wait at all. Others wait much longer than <var>T<sub>q</sub></var>.</p>
+
+<h2 id="flow-time">Flow time</h2>
+
+<p><var>T<sub>q</sub></var> counts waiting only. The <b>flow time</b>, <var>T</var>, is the average total time a customer spends in the system: waiting plus service.</p>
+
+<div class="eq"><var>T</var> = <var>T<sub>q</sub></var> + <var>s</var> = 16.3 + 7 = 23.3 minutes</div>
+
+<h2 id="littles-law">How many customers</h2>
+
+<p>Little's Law links three averages for any part of a system, as long as what flows in also flows out.</p>
+
+<span class="note"><a href="https://doi.org/10.1287/opre.9.3.383">Little (1961)</a>, <i>Operations Research</i> 9(3), 383–387.</span>
+
+<div class="eq">average inventory = flow rate × average flow time</div>
+
+<p>The flow rate is the arrival rate, 1/<var>a</var>. Apply the law to the servers, to the line, and to the whole system.</p>
+
+<table>
+  <thead><tr><th>Average number of customers</th><th>Formula</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>In service, <var>I<sub>s</sub></var></td><td>1/<var>a</var> × <var>s</var> = <var>u</var> × <var>m</var></td><td>7 / 10 = 0.70</td></tr>
+    <tr><td>In line, <var>I<sub>q</sub></var></td><td>1/<var>a</var> × <var>T<sub>q</sub></var></td><td>16.3 / 10 = 1.63</td></tr>
+    <tr><td>In the system, <var>I</var></td><td>1/<var>a</var> × <var>T</var></td><td>23.3 / 10 = 2.33</td></tr>
+  </tbody>
+</table>
+
+<h2 id="try">Try it</h2>
+
+<p>The calculator starts with the worked example. It shows each part of the formula with the numbers filled in.</p>
+
+<div class="panel">
+  <div class="sim queue-calc" data-a="10" data-s="7" data-m="1" data-cva="1" data-cvs="1"></div>
+</div>
+
+<p>Three things to try:</p>
+<ol class="steps">
+  <li>Set CV<sub>s</sub> to 0, so that every service takes exactly 7 minutes. The wait is cut in half.</li>
+  <li>Set CV<sub>s</sub> back to 1 and raise the service time to 9 minutes. Utilization goes from 70% to 90%. See what happens to the wait.</li>
+  <li>Keep the service time at 9 minutes and add a second server.</li>
+</ol>
+
+<h2 id="check">Check yourself</h2>
+
+<p>Answer from memory where you can. Use the calculator for question 2.</p>
+
+<div class="panel">
+
+<div class="quiz" data-answer="c">
+  <p class="quiz-q"><b>1.</b> Service times average 4 minutes with a standard deviation of 2 minutes. What is CV<sub>s</sub>?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">2.00</button>
+    <button type="button" data-key="b">8.00</button>
+    <button type="button" data-key="c">0.50</button>
+    <button type="button" data-key="d">0.25</button>
+  </div>
+  <p class="quiz-explain" hidden>CV<sub>s</sub> = standard deviation / average = 2 / 4 = 0.50.</p>
+</div>
+
+<div class="quiz" data-answer="10" data-tolerance="0.2" data-unit="minutes">
+  <p class="quiz-q"><b>2.</b> One server. Customers arrive every 5 minutes on average. Service takes 4 minutes on average. CV<sub>a</sub> = 1 and CV<sub>s</sub> = 0.5. What is the average time in queue, in minutes?</p>
+  <p class="quiz-explain" hidden><var>u</var> = 4 / 5 = 0.80. The utilization factor is 0.80<sup>2</sup> / 0.20 = 3.2. The variability factor is (1 + 0.25) / 2 = 0.625. <var>T<sub>q</sub></var> = 5 × 3.2 × 0.625 = 10 minutes.</p>
+</div>
+
+<div class="quiz" data-answer="a">
+  <p class="quiz-q"><b>3.</b> In the system of question 2, what is the flow time?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">14 minutes</button>
+    <button type="button" data-key="b">10 minutes</button>
+    <button type="button" data-key="c">12 minutes</button>
+    <button type="button" data-key="d">40 minutes</button>
+  </div>
+  <p class="quiz-explain" hidden><var>T</var> = <var>T<sub>q</sub></var> + <var>s</var> = 10 + 4 = 14 minutes.</p>
+</div>
+
+<div class="quiz" data-answer="b">
+  <p class="quiz-q"><b>4.</b> In the same system, how many customers are in line on average?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">0.8 customers</button>
+    <button type="button" data-key="b">2.0 customers</button>
+    <button type="button" data-key="c">2.8 customers</button>
+    <button type="button" data-key="d">8.0 customers</button>
+  </div>
+  <p class="quiz-explain" hidden><var>I<sub>q</sub></var> = 1/<var>a</var> × <var>T<sub>q</sub></var> = 10 / 5 = 2.0. The 0.8 is the number in service, and 2.8 is the number in the whole system.</p>
+</div>
+
+<div class="quiz" data-answer="d">
+  <p class="quiz-q"><b>5.</b> Which situation breaks one of the formula's assumptions?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Service times vary widely</button>
+    <button type="button" data-key="b">Several servers share work</button>
+    <button type="button" data-key="c">Arrival gaps are uneven</button>
+    <button type="button" data-key="d">Customers leave long lines</button>
+  </div>
+  <p class="quiz-explain" hidden>The formula assumes every arriving customer joins the line and stays. Variability and several servers are what the formula is built to handle.</p>
+</div>
+
+<p class="quiz-score" role="status"></p>
+</div>
+
+<h2 id="read">Read next</h2>
+
+<p>The primary source for this lesson is the technical note "Queueing Fundamentals" by Feldman and Thomas (UVA-OM-1802, Darden Business Publishing), Section 1, pages 3 and 4.</p>
+
+<p>The <a href="../reference/queueing-cheat-sheet.html">reference sheet</a> has every formula from this lesson.</p>
+
+<p>Next: <a href="0003-three-levers.html">Lesson 3, Three levers</a>, on what the formula says about utilization, variability and scale, and what a manager can do.</p>
+
+</main>
+</body>
+</html>

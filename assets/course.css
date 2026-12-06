@@ -1,0 +1,210 @@
+/* Shared stylesheet for every lesson and reference sheet in this workspace.
+   Layout: one text column with notes in the right margin on wide screens. */
+
+:root {
+  color-scheme: light;
+  --surface: #fcfcfb;
+  --surface-2: #f4f3ef;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;
+  --rule: #e1e0d9;
+  --series-1: #2a78d6;
+  --good: #0ca30c;
+  --critical: #d03b3b;
+  --link: #1f5fae;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #1a1a19;
+    --surface-2: #242422;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --rule: #2c2c2a;
+    --series-1: #3987e5;
+    --link: #7fb2f0;
+  }
+}
+
+* { box-sizing: border-box; }
+html { font-size: 19px; }
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--serif);
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+main {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 5rem;
+}
+@media (min-width: 1100px) {
+  main { margin-left: calc(50% - 26rem); }
+}
+
+h1 { font-size: 1.9rem; line-height: 1.2; font-weight: 400; margin: 0 0 0.4rem; }
+h2 { font-size: 1.25rem; font-weight: 400; font-style: italic; margin: 2.6rem 0 0.6rem; }
+h3 { font-size: 1rem; font-weight: 600; margin: 1.6rem 0 0.4rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--link); text-underline-offset: 2px; }
+.kicker {
+  font-family: var(--sans); font-size: 0.68rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted); margin: 0 0 0.8rem;
+}
+.lede { font-size: 1.08rem; color: var(--ink-2); margin-bottom: 1.6rem; }
+.num { font-variant-numeric: tabular-nums; }
+var { font-style: italic; }
+sub { font-size: 0.72em; }
+
+/* Margin notes: citations and short asides. */
+.note {
+  display: block; font-size: 0.74rem; line-height: 1.4; color: var(--ink-2);
+  border-left: 2px solid var(--rule); padding-left: 0.7rem; margin: 0 0 1rem;
+}
+@media (min-width: 1100px) {
+  .note {
+    float: right; clear: right; width: 15rem; margin-right: -18rem;
+    border-left: 0; padding-left: 0; margin-top: 0.25rem;
+  }
+}
+
+/* Displayed equations. */
+.eq {
+  margin: 1.1rem 0 1.2rem; padding: 0.2rem 0 0.2rem 1.4rem;
+  font-size: 1.08rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem;
+}
+.frac { display: inline-flex; flex-direction: column; text-align: center; vertical-align: middle; }
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.3rem 0.05rem; }
+.frac > span:last-child { padding: 0.05rem 0.3rem 0; }
+
+/* Small tables of numbers. */
+table { border-collapse: collapse; font-size: 0.86rem; margin: 0.6rem 0 1.2rem; width: 100%; }
+caption { text-align: left; font-style: italic; color: var(--ink-2); padding-bottom: 0.3rem; }
+th, td { text-align: right; padding: 0.28rem 0.6rem; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th { font-family: var(--sans); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+table.text th, table.text td { text-align: left; }
+th var { text-transform: none; font-family: var(--serif); font-size: 0.86rem; }
+
+/* Boxed blocks: the worked example, the simulator, the quiz. */
+.panel {
+  background: var(--surface-2); border: 1px solid var(--rule); border-radius: 6px;
+  padding: 1rem 1.1rem; margin: 1.2rem 0 1.6rem;
+}
+.panel > :last-child { margin-bottom: 0; }
+.steps { margin: 0 0 1rem; padding-left: 1.2rem; }
+.steps li { margin-bottom: 0.45rem; }
+
+.next { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1rem; font-size: 0.9rem; color: var(--ink-2); }
+
+/* Quiz component (assets/quiz.js). */
+.quiz { margin: 0 0 1.5rem; padding-bottom: 1.2rem; border-bottom: 1px solid var(--rule); }
+.quiz:last-of-type { border-bottom: 0; }
+.quiz-q { margin-bottom: 0.6rem; }
+.quiz-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.quiz button, .quiz input {
+  font-family: var(--sans); font-size: 0.82rem; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--muted); border-radius: 4px;
+  padding: 0.45rem 0.8rem; min-height: 2.2rem;
+}
+.quiz button { cursor: pointer; }
+.quiz button:hover:not(:disabled) { border-color: var(--ink); }
+.quiz button:focus-visible, .quiz input:focus-visible, .sim input:focus-visible, .sim button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.quiz button[data-state="right"] { border-color: var(--good); border-width: 2px; }
+.quiz button[data-state="wrong"] { border-color: var(--critical); border-style: dashed; color: var(--ink-2); }
+.quiz button:disabled { cursor: default; }
+.quiz input { width: 7rem; }
+.quiz-status { font-family: var(--sans); font-size: 0.8rem; margin: 0.6rem 0 0; min-height: 1.2rem; }
+.quiz-status[data-state="right"]::before { content: "\2713\00a0"; color: var(--good); font-weight: 700; }
+.quiz-status[data-state="wrong"]::before { content: "\2717\00a0"; color: var(--critical); font-weight: 700; }
+.quiz-explain { font-size: 0.86rem; color: var(--ink-2); margin: 0.4rem 0 0; }
+.quiz-score { font-family: var(--sans); font-size: 0.82rem; color: var(--ink-2); }
+
+/* Simulator components (assets/queue.js). Shared class names start with "sim". */
+.sim { font-family: var(--sans); font-size: 0.8rem; }
+.sim-title { font-weight: 600; font-size: 0.86rem; margin: 0 0 0.1rem; }
+.sim-sub { color: var(--ink-2); margin: 0 0 0.6rem; }
+.sim-controls { display: grid; gap: 0.6rem; margin: 0.8rem 0; }
+.sim-control { display: grid; grid-template-columns: 9.5rem 1fr 4.2rem; align-items: center; gap: 0.6rem; }
+.sim-control output { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.sim input[type="range"] { width: 100%; accent-color: var(--series-1); }
+.sim-check { display: flex; align-items: center; gap: 0.4rem; color: var(--ink-2); }
+.sim-chart { position: relative; }
+.sim-chart svg { display: block; width: 100%; height: auto; cursor: crosshair; }
+.sim-chart .grid { stroke: var(--rule); stroke-width: 1; }
+.sim-chart .axis-text { fill: var(--muted); font-size: 11px; font-family: var(--sans); }
+.sim-chart .axis-title { fill: var(--ink-2); font-size: 11px; font-family: var(--sans); }
+.sim-chart .curve { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sim-chart .dot { fill: var(--series-1); stroke: var(--surface-2); stroke-width: 2; }
+.sim-chart .ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.sim-chart .best { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 5 3; }
+.sim-chart .cross { stroke: var(--ink-2); stroke-width: 1; }
+.sim-chart.static svg { cursor: default; }
+.sim-chart .point-label { fill: var(--ink); font-size: 11px; font-family: var(--sans); font-variant-numeric: tabular-nums; }
+.sim-tip {
+  position: absolute; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 4px; padding: 0.3rem 0.5rem; font-size: 0.72rem;
+  white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,0.12); transform: translate(-50%, -130%);
+}
+.sim-tip b { font-variant-numeric: tabular-nums; }
+.sim-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin: 0.8rem 0; }
+@media (min-width: 560px) { .sim-tiles { grid-template-columns: repeat(4, 1fr); } }
+.sim-tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 0.5rem 0.6rem; }
+.sim-tile .label { color: var(--ink-2); font-size: 0.68rem; line-height: 1.25; min-height: 1.7rem; }
+.sim-tile .value { font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sim-tile .foot { color: var(--muted); font-size: 0.66rem; }
+.sim-margin { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 0.6rem 0.7rem; line-height: 1.5; }
+.sim-margin b { font-variant-numeric: tabular-nums; }
+.sim details { margin-top: 0.7rem; color: var(--ink-2); }
+.sim summary { cursor: pointer; }
+
+.sim-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.sim-row label { display: flex; align-items: center; gap: 0.35rem; }
+.sim button {
+  font-family: var(--sans); font-size: 0.78rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--muted); border-radius: 4px; padding: 0.35rem 0.7rem; cursor: pointer;
+}
+.sim button:hover:not(:disabled) { border-color: var(--ink); }
+.sim button:disabled { color: var(--muted); cursor: default; }
+.sim-chart .curve.step { stroke-linejoin: miter; stroke-linecap: butt; }
+.sim-chart .curve.base { stroke: var(--muted); stroke-dasharray: 6 4; }
+.sim-chart .dot.base { fill: var(--muted); }
+.sim-legend { display: flex; gap: 1.2rem; color: var(--ink-2); margin: 0.2rem 0 0.4rem; }
+.sim-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.sim-legend .key { stroke: var(--series-1); stroke-width: 2; }
+.sim-legend .key.base { stroke: var(--muted); stroke-dasharray: 6 4; }
+:root { --series-2: #eb6834; }
+@media (prefers-color-scheme: dark) { :root { --series-2: #d95926; } }
+.sim-legend { flex-wrap: wrap; row-gap: 0.3rem; }
+.sim-chart .curve.s2 { stroke: var(--series-2); stroke-dasharray: 7 4; }
+.sim-chart .curve.s3 { stroke: var(--ink-2); stroke-dasharray: 2 4; }
+.sim-chart .dot.s2 { fill: var(--series-2); }
+.sim-chart .dot.s3 { fill: var(--ink-2); }
+.sim-legend .key.s2 { stroke: var(--series-2); stroke-dasharray: 7 4; }
+.sim-legend .key.s3 { stroke: var(--ink-2); stroke-dasharray: 2 4; }
+.sim-formula { font-variant-numeric: tabular-nums; line-height: 1.9; margin-bottom: 0.2rem; }
+@media (min-width: 560px) { .sim-tiles.three { grid-template-columns: repeat(3, 1fr); } }
+
+/* Simple line diagrams drawn in the page. */
+.diagram { display: block; width: 100%; height: auto; margin: 0.8rem 0 1.2rem; }
+.diagram .box { fill: var(--surface-2); stroke: var(--ink-2); stroke-width: 1.5; }
+.diagram .unit { fill: var(--series-1); }
+.diagram .flow { stroke: var(--ink-2); stroke-width: 1.5; fill: none; }
+.diagram .head { fill: var(--ink-2); }
+.diagram text { fill: var(--ink-2); font-family: var(--sans); font-size: 12px; }
+
+@media print {
+  html { font-size: 11pt; }
+  body { background: #fff; color: #000; }
+  main { max-width: none; margin: 0; padding: 0; }
+  .note { float: none; width: auto; margin: 0 0 0.6rem; border-left: 1px solid #999; padding-left: 0.6rem; }
+  .panel { break-inside: avoid; background: #fff; }
+  .sim-tip, .sim-controls { display: none; }
+  a { color: #000; }
+}

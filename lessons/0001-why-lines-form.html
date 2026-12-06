@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1: Why lines form</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/queue.js" defer></script>
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Queueing fundamentals · Lesson 1 · about 10 minutes</p>
+<h1>Why lines form</h1>
+<p class="lede">By the end of this lesson you can compute the capacity and the utilization of a service system, and you can explain why customers wait even when the system has spare capacity.</p>
+
+<span class="note">This lesson covers the first part of Section 1 of the technical note "Queueing Fundamentals" (Feldman and Thomas, UVA-OM-1802), pages 1 to 3. It uses the note's symbols and numbers.</span>
+
+<h2 id="system">The system</h2>
+
+<p>Customers or jobs, called <b>flow units</b>, arrive one after another. They are served by one of <var>m</var> identical <b>servers</b>. A server is a person or a machine.</p>
+
+<p>A flow unit that finds a free server starts service at once. If every server is busy, it joins a line. The line is served in order of arrival: first come, first served.</p>
+
+<svg class="diagram" viewBox="0 0 560 162" role="img" aria-label="Diagram: arrivals join a line, then go to one of three servers, then leave.">
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+  <text x="10" y="70">Arrivals</text>
+  <path class="flow" d="M66 75 H128" marker-end="url(#arrow)"/>
+  <rect class="box" x="132" y="58" width="150" height="34" rx="17"/>
+  <circle class="unit" cx="158" cy="75" r="7"/><circle class="unit" cx="190" cy="75" r="7"/><circle class="unit" cx="222" cy="75" r="7"/><circle class="unit" cx="254" cy="75" r="7"/>
+  <text x="207" y="112" text-anchor="middle">Line</text>
+  <path class="flow" d="M286 68 L352 32" marker-end="url(#arrow)"/>
+  <path class="flow" d="M286 75 H352" marker-end="url(#arrow)"/>
+  <path class="flow" d="M286 82 L352 118" marker-end="url(#arrow)"/>
+  <rect class="box" x="356" y="14" width="34" height="34" rx="5"/><circle class="unit" cx="373" cy="31" r="7"/>
+  <rect class="box" x="356" y="58" width="34" height="34" rx="5"/><circle class="unit" cx="373" cy="75" r="7"/>
+  <rect class="box" x="356" y="102" width="34" height="34" rx="5"/><circle class="unit" cx="373" cy="119" r="7"/>
+  <text x="373" y="155" text-anchor="middle">Servers (<tspan font-style="italic">m</tspan> = 3)</text>
+  <path class="flow" d="M394 31 H452" marker-end="url(#arrow)"/>
+  <path class="flow" d="M394 75 H452" marker-end="url(#arrow)"/>
+  <path class="flow" d="M394 119 H452" marker-end="url(#arrow)"/>
+  <text x="462" y="70">Departures</text>
+</svg>
+
+<h2 id="averages">Two averages</h2>
+
+<p>Two numbers describe the system.</p>
+
+<p>The <b>interarrival time</b>, <var>a</var>, is the average time between one arrival and the next. If one customer arrives every 12 minutes on average, customers arrive at a rate of 1/<var>a</var> = 5 per hour.</p>
+
+<p>The <b>service time</b>, <var>s</var>, is the average time a server takes to serve one customer. A server that takes 10 minutes per customer can serve 1/<var>s</var> = 6 customers per hour. That rate is the server's <b>capacity</b>.</p>
+
+<div class="eq">Capacity of the system = <var>m</var> × 1/<var>s</var></div>
+
+<h2 id="utilization">Utilization</h2>
+
+<p>The <b>flow rate</b> is the rate at which customers pass through the system. It is the smaller of capacity and demand. In queueing, we look at systems whose capacity is larger than demand, so the flow rate equals the arrival rate, 1/<var>a</var>. Otherwise, if demand is larger than capacity, the queue will grow without bound.</p>
+
+<p><b>Utilization</b>, <var>u</var>, is the flow rate divided by capacity. It is the share of time the servers are busy.</p>
+
+<div class="panel">
+<div class="eq"><var>u</var> =
+  <span class="frac"><span>flow rate</span><span>capacity</span></span> =
+  <span class="frac"><span>1/<var>a</var></span><span><var>m</var> × 1/<var>s</var></span></span> =
+  <span class="frac"><span><var>s</var></span><span><var>m</var> × <var>a</var></span></span></div>
+</div>
+
+<h2 id="no-variability">A system with no variability</h2>
+
+<p>Take one server. A customer arrives exactly every 10 minutes, and service takes exactly 7 minutes.</p>
+
+<ol class="steps">
+  <li><var>a</var> = 10, <var>s</var> = 7, <var>m</var> = 1.</li>
+  <li><var>u</var> = 7 / (1 × 10) = 70%.</li>
+  <li>In each 10-minute cycle the server works for 7 minutes and is idle for 3. Each customer is finished before the next one arrives. No line forms.</li>
+</ol>
+
+<p>Now suppose service takes exactly 15 minutes. The server can handle 4 customers per hour, and 6 arrive. The line grows all day and never clears. Capacity is too low to cover demand even without variability.</p>
+
+<p>We will focus on cases in which demand is smaller than capacity, so utilization is strictly lower than 100%.</p>
+
+<h2 id="variability">Add variability</h2>
+
+<p>Real arrivals are not evenly spaced, and real service times differ from customer to customer. Keep the same averages, 10 minutes and 7 minutes, and let the individual times vary. The server is still busy only 70% of the time on average. Customers now wait.</p>
+
+<p>The reason is the asymmetry between excess capacity and excess demand. When several customers arrive close together, the extra work piles up as a line. When there is a gap in arrivals, the server sits idle, and that idle time is lost. It cannot be saved for the next rush. A customer who needs a long service also holds up everyone who arrives behind them.</p>
+
+<div class="panel">
+<p><b>Variability in arrival times and service times creates lines even when utilization is below 100%.</b></p>
+</div>
+
+<h2 id="try">Try it</h2>
+
+<p>The chart shows the number of customers waiting in line over one 8-hour day. It starts with the system above and no variability. Switch to random arrivals and service, and run several days.</p>
+
+<div class="panel">
+  <div class="sim queue-sim" data-a="10" data-s="7" data-m="1"></div>
+</div>
+
+<p>Three things to try:</p>
+<ol class="steps">
+  <li>With no variability, raise the service time to 15 minutes. Watch the line grow.</li>
+  <li>Set the service time back to 7 minutes and switch to random. Run a few days. The days differ, and on most of them customers wait.</li>
+  <li>Still random, raise the service time to 9 minutes. Utilization is 90%. Compare the lines with those at 70%.</li>
+</ol>
+
+<h2 id="check">Check yourself</h2>
+
+<p>Answer from memory before you scroll back up.</p>
+
+<div class="panel">
+
+<div class="quiz" data-answer="c">
+  <p class="quiz-q"><b>1.</b> A server takes 10 minutes per customer on average. What is its capacity?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">5 per hour</button>
+    <button type="button" data-key="b">8 per hour</button>
+    <button type="button" data-key="c">6 per hour</button>
+    <button type="button" data-key="d">9 per hour</button>
+  </div>
+  <p class="quiz-explain" hidden>Capacity is 1/<var>s</var> = 1/10 customer per minute, which is 6 per hour.</p>
+</div>
+
+<div class="quiz" data-answer="a">
+  <p class="quiz-q"><b>2.</b> A system has 3 servers. Customers arrive every 4 minutes on average, and service takes 9 minutes on average. What is the utilization?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">75%</button>
+    <button type="button" data-key="b">44%</button>
+    <button type="button" data-key="c">67%</button>
+    <button type="button" data-key="d">90%</button>
+  </div>
+  <p class="quiz-explain" hidden><var>u</var> = <var>s</var> / (<var>m</var> × <var>a</var>) = 9 / (3 × 4) = 75%.</p>
+</div>
+
+<div class="quiz" data-answer="b">
+  <p class="quiz-q"><b>3.</b> One server. A customer arrives exactly every 10 minutes and service takes exactly 7 minutes. What happens to the line?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">It keeps growing</button>
+    <button type="button" data-key="b">It never forms</button>
+    <button type="button" data-key="c">It holds steady</button>
+  </div>
+  <p class="quiz-explain" hidden>Each customer is finished 3 minutes before the next one arrives. With no variability and utilization below 100%, nobody waits.</p>
+</div>
+
+<div class="quiz" data-answer="d">
+  <p class="quiz-q"><b>4.</b> With random arrivals and service, a line forms at 70% utilization. Why?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Servers work slower when busy</button>
+    <button type="button" data-key="b">Average demand exceeds average capacity</button>
+    <button type="button" data-key="c">Customers always arrive in groups</button>
+    <button type="button" data-key="d">Idle capacity cannot be stored</button>
+  </div>
+  <p class="quiz-explain" hidden>Extra arrivals pile up, but idle time in quiet periods is lost. Average capacity is still larger than average demand.</p>
+</div>
+
+<div class="quiz" data-answer="2" data-tolerance="0" data-unit="servers">
+  <p class="quiz-q"><b>5.</b> Customers arrive every 10 minutes on average, and service takes 15 minutes on average. What is the smallest number of servers that brings utilization below 100%? Check your answer in the simulation above.</p>
+  <p class="quiz-explain" hidden>With one server, demand is 6 per hour and capacity is 4 per hour. With two servers, <var>u</var> = 15 / (2 × 10) = 75%.</p>
+</div>
+
+<p class="quiz-score" role="status"></p>
+</div>
+
+<h2 id="read">Read next</h2>
+
+<p>The primary source for this lesson is the technical note "Queueing Fundamentals" by Feldman and Thomas (UVA-OM-1802, Darden Business Publishing), Section 1, pages 1 to 3.</p>
+
+<p>Keep the <a href="../reference/queueing-cheat-sheet.html">reference sheet</a> for the symbols and the utilization formula.</p>
+
+<p>Next: <a href="0002-how-long-is-the-wait.html">Lesson 2, How long is the wait</a>, which measures variability and gives the formula for the average time in line.</p>
+
+</main>
+</body>
+</html>

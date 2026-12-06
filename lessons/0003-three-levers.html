@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3: Three levers</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/queue.js" defer></script>
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Queueing fundamentals · Lesson 3 · about 12 minutes</p>
+<h1>Three levers</h1>
+<p class="lede">By the end of this lesson you can say how utilization, variability and scale each change the wait, and you can name what a manager can do about each one.</p>
+
+<span class="note">This lesson covers Sections 2 and 3 of the technical note "Queueing Fundamentals" (Feldman and Thomas, UVA-OM-1802), pages 5 and 6. It builds on the formula from <a href="0002-how-long-is-the-wait.html">Lesson 2</a>.</span>
+
+<h2 id="insights">From numbers to insights</h2>
+
+<p>The time-in-queue formula from Lesson 2 multiplies three parts. Each part carries one insight: about utilization, about variability, and about scale.</p>
+
+<p>The numbers the formula gives depend on the particular system. The three insights are more general. They hold in almost any system where lines form.</p>
+
+<p>The examples below use a service time of 7 minutes. They change the utilization by changing the interarrival time: with one server, an arrival every 14 minutes gives 50% utilization, and an arrival every 10 minutes gives 70%. Unless stated otherwise there is one server and both CVs equal 1.</p>
+
+<h2 id="utilization">Utilization</h2>
+
+<p><b>As utilization approaches 100%, the wait grows, and it grows faster and faster.</b></p>
+
+<table>
+  <caption>One server, service time 7 minutes, both CVs equal to 1</caption>
+  <thead><tr><th>Utilization</th><th>Time in queue (minutes)</th></tr></thead>
+  <tbody>
+    <tr><td>50%</td><td>7.0</td></tr>
+    <tr><td>70%</td><td>16.3</td></tr>
+    <tr><td>80%</td><td>28.0</td></tr>
+    <tr><td>90%</td><td>63.0</td></tr>
+    <tr><td>95%</td><td>133.0</td></tr>
+  </tbody>
+</table>
+
+<p>The graph shows the same relationship. The dots are the rows of the table.</p>
+
+<div class="panel">
+  <div class="sim queue-curve" data-s="7" data-m="1" data-points="50,70,80,90,95"></div>
+</div>
+
+<p>Going from 50% to 70% adds 9 minutes. Going from 90% to 95% adds 70.</p>
+
+<p>One caution. The model assumes every customer joins the line and stays. In a real system some customers leave when it is too crowded, so lines do not grow without bound.</p>
+
+<h2 id="variability">Variability</h2>
+
+<p><b>At the same utilization, a system with more variability has longer waits.</b> The variability can be in arrivals, in service, or in both.</p>
+
+<p>At 70% utilization the wait is 16.3 minutes when both CVs equal 1. If both CVs fall to 0.5, the variability factor of the formula falls from 1 to 0.25, and the wait falls to 4.1 minutes.</p>
+
+<p>The graph shows the two cases at every utilization. The dots mark 70%.</p>
+
+<div class="panel">
+  <div class="sim queue-curve" data-s="7" data-points="70" data-ymax="60"
+       data-sub="One server, service time 7 minutes."
+       data-series='[{"label":"Both CVs equal to 1","cv":1},{"label":"Both CVs equal to 0.5","cv":0.5}]'></div>
+</div>
+
+<h2 id="scaling">Scale</h2>
+
+<p><b>At the same utilization, a system with more servers has shorter waits.</b> This effect is called <b>pooling</b>. It is an example of statistical economies of scale, and it is strongest when utilization is high.</p>
+
+<table>
+  <caption>Time in queue in minutes, service time 7 minutes, both CVs equal to 1</caption>
+  <thead><tr><th>Utilization</th><th>1 server</th><th>2 servers</th><th>10 servers</th></tr></thead>
+  <tbody>
+    <tr><td>70%</td><td>16.3</td><td>7.0</td><td>0.6</td></tr>
+    <tr><td>80%</td><td>28.0</td><td>12.7</td><td>1.5</td></tr>
+    <tr><td>90%</td><td>63.0</td><td>30.0</td><td>4.7</td></tr>
+    <tr><td>95%</td><td>133.0</td><td>65.0</td><td>11.6</td></tr>
+  </tbody>
+</table>
+
+<p>The graph shows the three columns of the table as curves. The dots mark 90% utilization.</p>
+
+<div class="panel">
+  <div class="sim queue-curve" data-s="7" data-points="90" data-ymax="80"
+       data-sub="Service time 7 minutes, both CVs equal to 1."
+       data-series='[{"label":"1 server","m":1},{"label":"2 servers","m":2},{"label":"10 servers","m":10}]'></div>
+</div>
+
+<p>A single server has very long waits once utilization passes 80%. Ten servers still give a reasonable wait at 95%.</p>
+
+<p>Take two separate counters, each with its own line, its own server and one arrival every 10 minutes. Each runs at 70% and customers wait 16.3 minutes. Now merge them: one line, two servers, one arrival every 5 minutes. Utilization is still 70%. The wait falls to 7.0 minutes.</p>
+
+<p>Why does pooling work? The pooled system uses the same capacity better. With separate lines, one server can sit idle while customers wait at the other. With one line that cannot happen.</p>
+
+<h2 id="try">Try it</h2>
+
+<p>The solid curve is your system. The dashed curve is the baseline: one server with both CVs equal to 1. They start out identical.</p>
+
+<div class="panel">
+  <div class="sim queue-levers" data-s="7"></div>
+</div>
+
+<p>Three things to try:</p>
+<ol class="steps">
+  <li>Move utilization from 70% to 90% to 95% and read the wait.</li>
+  <li>Lower CV<sub>s</sub> to 0.5. The whole curve drops.</li>
+  <li>Set CV<sub>s</sub> back to 1 and raise the servers to 10. Look at the wait at 95%.</li>
+</ol>
+
+<h2 id="managing">What a manager can do</h2>
+
+<p>Each insight points to a lever.</p>
+
+<h3>Keep some slack</h3>
+<p>Staff the system so that capacity exceeds demand by enough to absorb variability. Servers will then be idle part of the time. That time can go to work that is not urgent. Call center agents, for example, can make outbound calls in quiet periods.</p>
+<p>How much slack is right depends on the process: how long customers are willing to wait, how much variability there is, how high utilization is, and what labor and capital cost.</p>
+
+<h3>Smooth the arrivals</h3>
+<p>Variability is natural in services, but it is not fixed. Appointments and reservations bring arrivals closer to the rate the system can serve. Prices can move customers away from the peak: early-bird specials at restaurants, off-peak rates at hotels, and prices that change with the time of day in transportation.</p>
+
+<h3>Make service more consistent</h3>
+<p>Training and technology can standardize the work and reduce the variability of service times. Tools based on machine learning and AI can now guide and train servers in real time.</p>
+
+<h3>Mind the trade-offs</h3>
+<p>Efficiency is not the only goal. Shorter service times cut the wait, but in some services customers value the time spent with the server. Offering fewer options reduces variability, but customers get less variety.</p>
+
+<h2 id="check">Check yourself</h2>
+
+<p>Answer from memory where you can. Use the chart for question 5.</p>
+
+<div class="panel">
+
+<div class="quiz" data-answer="c">
+  <p class="quiz-q"><b>1.</b> One server. Customers arrive every 10 minutes and both CVs equal 1. The service time rises from 8 to 9 minutes. By about how much does the time in queue rise?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">About 12 percent</button>
+    <button type="button" data-key="b">About 50 percent</button>
+    <button type="button" data-key="c">About 150 percent</button>
+  </div>
+  <p class="quiz-explain" hidden>At 80% utilization the wait is 10 × 0.64 / 0.20 = 32 minutes. At 90% it is 10 × 0.81 / 0.10 = 81 minutes. A service time 12.5% longer makes the wait about 150% longer.</p>
+</div>
+
+<div class="quiz" data-answer="b">
+  <p class="quiz-q"><b>2.</b> Both CVs fall from 1 to 0.5. Nothing else changes. The time in queue becomes what share of its old value?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">One half</button>
+    <button type="button" data-key="b">One quarter</button>
+    <button type="button" data-key="c">One eighth</button>
+  </div>
+  <p class="quiz-explain" hidden>The variability factor goes from (1 + 1) / 2 = 1 to (0.25 + 0.25) / 2 = 0.25. The CVs are squared, so halving them cuts the wait to a quarter.</p>
+</div>
+
+<div class="quiz" data-answer="a">
+  <p class="quiz-q"><b>3.</b> Why does pooling shorten the wait at the same utilization?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">No server idles while others queue</button>
+    <button type="button" data-key="b">Pooled servers each work much faster</button>
+    <button type="button" data-key="c">Pooling lowers the total arrival rate</button>
+    <button type="button" data-key="d">Pooling removes variability in service times</button>
+  </div>
+  <p class="quiz-explain" hidden>With separate lines one server can be idle while customers wait at another. A pooled system avoids that. Service speed, arrivals and variability are unchanged.</p>
+</div>
+
+<div class="quiz" data-answer="d">
+  <p class="quiz-q"><b>4.</b> Which action reduces the variability of arrivals?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Adding servers</button>
+    <button type="button" data-key="b">Training staff</button>
+    <button type="button" data-key="c">Shorter menus</button>
+    <button type="button" data-key="d">Taking reservations</button>
+  </div>
+  <p class="quiz-explain" hidden>Reservations spread arrivals out. Adding servers lowers utilization. Training and shorter menus reduce the variability of service, not of arrivals.</p>
+</div>
+
+<div class="quiz" data-answer="12.7" data-tolerance="0.3" data-unit="minutes">
+  <p class="quiz-q"><b>5.</b> Two separate counters each have one server and run at 80% utilization, with a service time of 7 minutes and both CVs equal to 1. They are merged into one line with two servers. What is the time in queue after the merger, in minutes? Use the chart above.</p>
+  <p class="quiz-explain" hidden>Set utilization to 80% and servers to 2. The wait falls from 28.0 minutes to 12.7 minutes.</p>
+</div>
+
+<p class="quiz-score" role="status"></p>
+</div>
+
+<h2 id="read">Read next</h2>
+
+<p>The primary source for this lesson is the technical note "Queueing Fundamentals" by Feldman and Thomas (UVA-OM-1802, Darden Business Publishing), Sections 2 and 3, pages 5 and 6.</p>
+
+<p>The <a href="../reference/queueing-cheat-sheet.html">reference sheet</a> lists the three insights and the levers.</p>
+
+<p>This is the last lesson for the note. Earlier lessons: <a href="0001-why-lines-form.html">Lesson 1, Why lines form</a> and <a href="0002-how-long-is-the-wait.html">Lesson 2, How long is the wait</a>.</p>
+
+</main>
+</body>
+</html>

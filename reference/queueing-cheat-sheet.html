@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference: Queueing fundamentals</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<p class="kicker">Queueing fundamentals · Reference sheet</p>
+<h1>The basic queueing model</h1>
+<p class="lede">Flow units arrive, wait in one line if every server is busy, and are served first come, first served by one of <var>m</var> identical servers.</p>
+
+<h2 id="symbols">Symbols</h2>
+<table class="text">
+  <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><var>a</var></td><td>Interarrival time: average time between arrivals</td></tr>
+    <tr><td>1/<var>a</var></td><td>Arrival rate</td></tr>
+    <tr><td><var>s</var></td><td>Service time: average time to serve one flow unit</td></tr>
+    <tr><td>1/<var>s</var></td><td>Capacity of one server</td></tr>
+    <tr><td><var>m</var></td><td>Number of servers</td></tr>
+    <tr><td><var>m</var> × 1/<var>s</var></td><td>Capacity of the system</td></tr>
+    <tr><td><var>u</var></td><td>Utilization</td></tr>
+    <tr><td>CV<sub>a</sub>, CV<sub>s</sub></td><td>Coefficients of variation of interarrival times and of service times</td></tr>
+    <tr><td><var>T<sub>q</sub></var></td><td>Time in queue: average wait before service starts</td></tr>
+    <tr><td><var>T</var></td><td>Flow time: average total time in the system</td></tr>
+    <tr><td><var>I<sub>s</sub></var>, <var>I<sub>q</sub></var>, <var>I</var></td><td>Average number of customers in service, in line, and in the system</td></tr>
+  </tbody>
+</table>
+
+<h2 id="utilization">Utilization</h2>
+<div class="panel">
+  <div class="eq"><var>u</var> =
+    <span class="frac"><span>flow rate</span><span>capacity</span></span> =
+    <span class="frac"><span><var>s</var></span><span><var>m</var> × <var>a</var></span></span></div>
+  <p>This holds when capacity is larger than demand, so that the flow rate equals the arrival rate. The model covers only that case: <var>u</var> below 100%.</p>
+</div>
+
+<h2 id="lines">When lines form</h2>
+<table class="text">
+  <thead><tr><th>Case</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>No variability, <var>u</var> below 100%</td><td>No line</td></tr>
+    <tr><td>Demand above capacity</td><td>The line grows without bound</td></tr>
+    <tr><td>Variability, <var>u</var> below 100%</td><td>Lines form from time to time</td></tr>
+  </tbody>
+</table>
+<p>Lines form below 100% utilization because extra arrivals pile up, while idle time in quiet periods is lost.</p>
+
+<h2 id="cv">Variability</h2>
+<div class="eq">CV = <span class="frac"><span>standard deviation</span><span>average</span></span></div>
+<p>The CV is a relative measure and has no units. With no variability it is 0.</p>
+
+<h2 id="tq">Time in queue</h2>
+<div class="panel">
+  <div class="eq"><var>T<sub>q</sub></var> = <var>a</var> ×
+    <span class="frac"><span><var>u</var><sup>√(2(<var>m</var>+1))</sup></span><span>1 − <var>u</var></span></span> ×
+    <span class="frac"><span>CV<sub>a</sub><sup>2</sup> + CV<sub>s</sub><sup>2</sup></span><span>2</span></span></div>
+  <p>An approximation of the long-run average. It assumes that the line has no limit and every customer stays, that the system is in steady state, that the number of customers is very large, and that service speed does not depend on the length of the line.</p>
+</div>
+
+<h2 id="more">Flow time and Little's Law</h2>
+<div class="eq"><var>T</var> = <var>T<sub>q</sub></var> + <var>s</var></div>
+<div class="eq">average inventory = flow rate × average flow time</div>
+<table>
+  <thead><tr><th>Average number of customers</th><th>Formula</th></tr></thead>
+  <tbody>
+    <tr><td>In service, <var>I<sub>s</sub></var></td><td>1/<var>a</var> × <var>s</var> = <var>u</var> × <var>m</var></td></tr>
+    <tr><td>In line, <var>I<sub>q</sub></var></td><td>1/<var>a</var> × <var>T<sub>q</sub></var></td></tr>
+    <tr><td>In the system, <var>I</var></td><td>1/<var>a</var> × <var>T</var></td></tr>
+  </tbody>
+</table>
+
+<h2 id="example">Worked example</h2>
+<p>One server, <var>a</var> = 10 minutes, <var>s</var> = 7 minutes, CV<sub>a</sub> = CV<sub>s</sub> = 1.</p>
+<p><var>u</var> = 70%. <var>T<sub>q</sub></var> = 10 × 0.49 / 0.30 × 1 = 16.3 minutes. <var>T</var> = 23.3 minutes. <var>I<sub>s</sub></var> = 0.70, <var>I<sub>q</sub></var> = 1.63, <var>I</var> = 2.33.</p>
+
+<h2 id="insights">Three insights and the levers</h2>
+<table class="text">
+  <thead><tr><th>Insight</th><th>What a manager can do</th></tr></thead>
+  <tbody>
+    <tr><td>Utilization: the wait grows faster and faster as <var>u</var> approaches 100%</td><td>Keep slack capacity. Use idle time for work that is not urgent.</td></tr>
+    <tr><td>Variability: at the same <var>u</var>, more variability means longer waits</td><td>Smooth arrivals with appointments, reservations and off-peak prices. Make service more consistent with training and technology.</td></tr>
+    <tr><td>Scale: at the same <var>u</var>, more servers mean shorter waits (pooling)</td><td>Merge separate lines and facilities into one pooled system.</td></tr>
+  </tbody>
+</table>
+<p>Trade-offs: shorter service can lower the quality customers perceive, and fewer options mean less variety.</p>
+
+<table>
+  <caption>Time in queue in minutes, service time 7 minutes, both CVs equal to 1</caption>
+  <thead><tr><th>Utilization</th><th>1 server</th><th>2 servers</th><th>10 servers</th></tr></thead>
+  <tbody>
+    <tr><td>70%</td><td>16.3</td><td>7.0</td><td>0.6</td></tr>
+    <tr><td>80%</td><td>28.0</td><td>12.7</td><td>1.5</td></tr>
+    <tr><td>90%</td><td>63.0</td><td>30.0</td><td>4.7</td></tr>
+    <tr><td>95%</td><td>133.0</td><td>65.0</td><td>11.6</td></tr>
+  </tbody>
+</table>
+
+<h2 id="terms">Terms</h2>
+<p><b>Flow unit.</b> A customer or job that moves through the system.</p>
+<p><b>Server.</b> A person or machine that serves flow units.</p>
+<p><b>Capacity.</b> The most flow units the system can serve per unit of time.</p>
+<p><b>Flow rate.</b> The rate at which flow units pass through the system: the smaller of capacity and demand.</p>
+<p><b>Utilization.</b> Flow rate divided by capacity.</p>
+<p><b>Coefficient of variation.</b> The standard deviation divided by the average.</p>
+<p><b>Time in queue.</b> The average time a customer waits before service starts.</p>
+<p><b>Flow time.</b> The average total time a customer spends in the system.</p>
+<p><b>Pooling.</b> Serving all customers from one line with several servers, instead of separate lines.</p>
+
+<p class="next">From <a href="../lessons/0001-why-lines-form.html">Lesson 1: Why lines form</a>, <a href="../lessons/0002-how-long-is-the-wait.html">Lesson 2: How long is the wait</a> and <a href="../lessons/0003-three-levers.html">Lesson 3: Three levers</a>. Symbols and terms follow the technical note "Queueing Fundamentals" (Feldman and Thomas, UVA-OM-1802).</p>
+
+</main>
+</body>
+</html>
