@@ -1,0 +1,65 @@
+/* Styles for the live simulation page only (simulation/live-queue.html).
+   The shared look comes from course.css, which is loaded first. */
+
+/* Run buttons and the speed selector. */
+.live-run { margin-top: 0.9rem; }
+.live-speed { margin-top: 0.6rem; color: var(--ink-2); }
+.sim button.primary {
+  background: var(--ink); border-color: var(--ink); color: var(--surface);
+  font-weight: 600; min-width: 4.6rem;
+}
+.sim button.primary:hover { opacity: 0.85; }
+.live-seg { display: inline-flex; }
+.live-seg button { border-radius: 0; margin-left: -1px; min-width: 2.6rem; font-variant-numeric: tabular-nums; }
+.live-seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.live-seg button:last-child { border-radius: 0 4px 4px 0; }
+.live-seg button[aria-pressed="true"] {
+  background: var(--ink-2); border-color: var(--ink-2); color: var(--surface); font-weight: 600; position: relative;
+}
+
+/* The animated diagram. It reuses the .diagram classes from course.css. */
+.live-stage { margin: 0.4rem 0 0.2rem; overflow: hidden; }
+.live-stage .box { fill: var(--surface); }
+
+/* Chart over time. */
+.sim-chart .curve.now { stroke-width: 1.2; opacity: 0.45; stroke-linejoin: miter; stroke-linecap: butt; }
+.sim-legend .key.now { stroke-width: 1.2; opacity: 0.45; }
+.sim-legend .key.best { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 5 3; }
+.sim-legend span span { font-variant-numeric: tabular-nums; }
+
+/* Histograms. */
+.sim-chart .bar { fill: var(--series-1); opacity: 0.6; }
+.sim-chart .bar.lead { fill: var(--muted); opacity: 0.9; }
+.sim-chart .outline { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.sim-chart .mark { stroke: var(--ink); stroke-width: 1.2; }
+.sim-chart .mark.formula { stroke-dasharray: 5 3; }
+.sim-legend .key.outline { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.sim-legend .key.mark { stroke: var(--ink); stroke-width: 1.2; }
+.live-swatch { display: inline-block; width: 12px; height: 10px; background: var(--series-1); opacity: 0.6; }
+.live-swatch.lead { background: var(--muted); opacity: 0.9; }
+.live-pair { display: grid; gap: 1.2rem; margin-top: 0.6rem; }
+@media (min-width: 560px) { .live-pair { grid-template-columns: 1fr 1fr; } }
+.live-caption { color: var(--ink-2); margin: 0.3rem 0 0; font-variant-numeric: tabular-nums; }
+
+/* Tables that compare the formulas with the simulation. */
+.live-scroll { overflow-x: auto; }
+.live-table { margin-bottom: 0.4rem; }
+.live-table td:nth-child(2), .live-table th:nth-child(2) { text-align: left; }
+.live-table td { vertical-align: top; }
+.live-table td:nth-child(n+3) { white-space: nowrap; }
+.live-table sup { font-size: 0.7em; }
+.live-status { margin: 0.6rem 0 0; }
+
+/* Phones: sliders get the full width, the diagram drops its small labels
+   (the boxes below it give the same counts), and the comparison table drops
+   the column that spells out each formula. */
+@media (max-width: 520px) {
+  [data-live="controls"] .sim-control { grid-template-columns: 1fr auto; gap: 0.2rem 0.6rem; }
+  [data-live="controls"] .sim-control input { grid-column: 1 / -1; grid-row: 2; }
+  .live-stage text { display: none; }
+  .live-table.four th:nth-child(2), .live-table.four td:nth-child(2) { display: none; }
+}
+
+@media print {
+  .live-run, .live-speed { display: none; }
+}
