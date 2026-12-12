@@ -1,1 +1,1085 @@
-<!doctype html><title>Game loading</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wait for It! · Queueing challenge</title>
+<meta name="description" content="A randomized five-level game for the Queueing Fundamentals lessons.">
+<style>
+/* ===== SHARED SHELL (identical in wait-for-it.html and rain-check.html) ===== */
+:root {
+  color-scheme: light;
+  --bg: #f5f2ea; --card: #fffdf8; --ink: #1c1b19; --ink2: #55524c; --muted: #8c8980; --rule: #e3dfd3;
+  --blue: #2a78d6; --orange: #d2501c; --green: #1f8f52; --red: #cf3a3a; --amber: #d99a00; --gold: #e6a100;
+  --accent: var(--blue); --accent-soft: rgba(42,120,214,.10);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { font-size: 17px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+button { font: inherit; color: inherit; }
+b, strong { font-weight: 650; }
+.app { max-width: 760px; margin: 0 auto; padding: 0 14px 70px; }
+
+/* Top bar: title, level pips, score */
+.hud { position: sticky; top: 0; z-index: 20; background: var(--bg); display: flex; align-items: center; gap: 10px;
+  padding: 10px 2px; border-bottom: 1px solid var(--rule); }
+.hud-title { font-family: var(--serif); font-weight: 600; font-size: 1.05rem; white-space: nowrap; }
+.hud-pips { flex: 1; display: flex; justify-content: center; align-items: center; gap: 5px; }
+.pip { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--rule); display: grid; place-items: center;
+  font-size: .66rem; font-weight: 700; color: var(--muted); background: var(--card); }
+.pip.now { border-color: var(--accent); color: var(--accent); }
+.pip.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pip-gap { width: 12px; height: 2px; background: var(--rule); }
+.hud-score { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; font-size: .95rem; }
+.hud-score .star { color: var(--gold); }
+@media (max-width: 520px) { .hud-title { display: none; } .hud-pips { justify-content: flex-start; } }
+
+/* Cards and text */
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 20px 20px 22px; margin: 16px 0; }
+.kicker { font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
+h1 { font-family: var(--serif); font-weight: 600; font-size: 2.3rem; line-height: 1.1; margin: 0 0 8px; }
+h2 { font-family: var(--serif); font-weight: 600; font-size: 1.5rem; line-height: 1.2; margin: 0 0 10px; }
+h3 { font-size: .95rem; margin: 18px 0 6px; }
+p { margin: 0 0 12px; }
+.lede { font-size: 1.05rem; color: var(--ink2); }
+.small { font-size: .84rem; color: var(--ink2); }
+.center { text-align: center; }
+.hero-emoji { font-size: 3.6rem; line-height: 1; margin: 4px 0 10px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; padding: 0; list-style: none; }
+.facts li { background: var(--accent-soft); border-radius: 999px; padding: 5px 12px; font-size: .84rem; font-weight: 600; }
+.ask { font-weight: 650; font-size: 1.02rem; margin: 16px 0 10px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 10px 22px;
+  border-radius: 12px; border: 2px solid var(--accent); background: var(--accent); color: #fff; font-weight: 700; cursor: pointer;
+  transition: transform .08s ease, box-shadow .15s ease; box-shadow: 0 3px 0 rgba(0,0,0,.16); }
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.16); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.ghost { background: transparent; color: var(--accent); box-shadow: none; }
+.btn.small-btn { min-height: 36px; padding: 5px 14px; font-size: .84rem; border-radius: 10px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Choice cards */
+.choices { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 10px 0 6px; }
+.choices.wide { grid-template-columns: 1fr; }
+/* Choices as rows: emoji, name, description, and a result on the right */
+.choices.rows { grid-template-columns: 1fr; gap: 6px; }
+.choices.rows .choice { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 48px; padding: 8px 12px; }
+.choices.rows .c-emoji { margin: 0; }
+.choices.rows .c-title { min-width: 7.2em; }
+.choices.rows .c-desc { flex: 1 1 9em; margin: 0; }
+.choices.rows .c-tag { margin: 0; white-space: nowrap; }
+.choices.rows .c-mark:not(:empty) { margin-top: 0; }
+.choice { text-align: left; background: var(--card); border: 2px solid var(--rule); border-radius: 12px; padding: 12px 14px;
+  cursor: pointer; transition: transform .08s ease, border-color .15s ease, background .15s ease; position: relative; min-height: 58px;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+.choice:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); }
+.choice:disabled { cursor: default; }
+.choice .c-emoji { font-size: 1.5rem; line-height: 1; display: block; margin-bottom: 4px; }
+.choice .c-title { font-weight: 700; display: block; }
+.choice .c-desc { font-size: .82rem; color: var(--ink2); display: block; margin-top: 2px; }
+.choice .c-tag { display: inline-block; margin-top: 6px; font-size: .74rem; font-weight: 700; padding: 2px 8px; border-radius: 8px; line-height: 1.35;
+  background: var(--accent-soft); color: var(--ink); font-variant-numeric: tabular-nums; }
+.choice.picked { border-color: var(--accent); background: var(--accent-soft); }
+.choice.right { border-color: var(--green); background: rgba(31,143,82,.10); }
+.choice.wrong { border-color: var(--red); border-style: dashed; }
+.choice.dim { opacity: .55; }
+.choice .c-mark { display: block; font-size: .78rem; font-weight: 700; }
+.choice .c-mark:not(:empty) { margin-top: 6px; }
+.choice.right .c-mark { color: var(--green); }
+.choice.wrong .c-mark { color: var(--red); }
+
+/* Stat tiles */
+.tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 14px 0; }
+.tile { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; }
+.tile .t-label { font-size: .72rem; color: var(--ink2); line-height: 1.25; min-height: 1.8em; }
+.tile .t-value { font-size: 1.35rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tile .t-foot { font-size: .72rem; color: var(--muted); }
+.tile.good .t-value { color: var(--green); }
+.tile.bad .t-value { color: var(--red); }
+
+/* Result block at the end of a level */
+.result { border-top: 2px dashed var(--rule); margin-top: 20px; padding-top: 18px; text-align: center; animation: rise .35s ease both; }
+.stars { font-size: 2.4rem; letter-spacing: 6px; line-height: 1; }
+.stars span { display: inline-block; color: var(--rule); }
+.stars span.on { color: var(--gold); animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+.stars span.on:nth-child(2) { animation-delay: .18s; }
+.stars span.on:nth-child(3) { animation-delay: .36s; }
+.pts { font-weight: 800; font-size: 1.15rem; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.verdict { color: var(--ink2); margin-bottom: 14px; }
+.takeaway { text-align: left; background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0;
+  padding: 12px 14px; margin: 14px 0; }
+.takeaway p:last-child { margin-bottom: 0; }
+.takeaway .tk-head { font-size: .7rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+@keyframes pop { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes rise { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: none; } }
+.fade-in { animation: rise .3s ease both; }
+.fade-in, .result, .ask { scroll-margin-top: 64px; }
+
+/* Simple horizontal bar rows (charts): label and value on one line, the bar underneath */
+.bars { display: grid; gap: 10px; margin: 12px 0; }
+.bar-row .b-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: .84rem; margin-bottom: 3px; }
+.bar-row .b-label small { color: var(--muted); font-size: .76rem; margin-left: 6px; }
+.bar-row .b-val { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.bar-track { position: relative; height: 14px; background: var(--bg); border-radius: 7px; overflow: hidden; }
+.bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); border-radius: 7px;
+  transition: width 1s cubic-bezier(.2,.8,.2,1); min-width: 3px; }
+.bar-fill.grey { background: #b9b5a8; }
+.bar-fill.green { background: var(--green); }
+.bar-fill.red { background: var(--red); }
+.bar-row.you .b-label { font-weight: 700; }
+.bar-row.you .b-label::after { content: " \2190  your pick"; color: var(--accent); font-size: .74rem; font-weight: 700; }
+
+/* Final screen */
+.rank { font-family: var(--serif); font-size: 1.8rem; font-weight: 600; margin: 4px 0 2px; }
+.big-score { font-size: 3rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.big-score small { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
+.level-list { list-style: none; padding: 0; margin: 14px auto; max-width: 420px; text-align: left; }
+.level-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: .9rem; }
+.level-list .ls { color: var(--gold); letter-spacing: 2px; white-space: nowrap; }
+.level-list .ls i { color: var(--rule); font-style: normal; }
+.recap { text-align: left; padding-left: 1.2rem; margin: 8px 0 0; }
+.recap li { margin-bottom: 6px; }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 9px 16px;
+  border-radius: 999px; font-size: .86rem; font-weight: 600; z-index: 50; animation: rise .25s ease both; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+footer.fine { text-align: center; color: var(--muted); font-size: .74rem; margin-top: 26px; }
+footer.fine a { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+/* "The numbers" box */
+.numbers { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 14px 10px; margin: 14px 0; font-size: .88rem; }
+.numbers .n-head { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin-bottom: 4px; }
+.numbers ul { margin: 0; padding-left: 1.1rem; }
+.numbers li { margin: 3px 0; }
+.numbers details { margin-top: 8px; }
+.numbers summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.numbers .formula { font-family: var(--serif); font-size: 1rem; margin: 8px 0 0; line-height: 1.6; }
+.numbers .formula.plain { font-family: var(--sans); font-size: .86rem; color: var(--ink2); }
+.numbers sup, .numbers sub { font-size: .72em; line-height: 0; }
+/* ===== END SHARED SHELL ===== */
+
+/* ===== Wait for It! (queueing game) ===== */
+:root { --accent: #d2501c; --accent-soft: rgba(210,80,28,.10); }
+.qs { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 8px 10px 6px; margin: 10px 0; }
+.qs-head { display: flex; justify-content: space-between; gap: 10px; font-size: .8rem; font-weight: 700; margin-bottom: 4px; }
+.qs-stat { font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qs-field { position: relative; overflow: hidden; }
+.qc, .qk, .qmore { position: absolute; left: 0; top: 0; width: 30px; height: 32px; display: grid; place-items: center; font-size: 22px; line-height: 1; }
+.qc { transition: transform .22s linear, opacity .22s linear; will-change: transform; }
+.qk { font-size: 24px; transition: opacity .15s; border-radius: 50%; }
+.qk.idle { opacity: .38; }
+.qk.wasted { opacity: 1; background: rgba(207,58,58,.16); box-shadow: 0 0 0 2px var(--red); }
+.qk.wasted::after { content: "\1F4A4"; position: absolute; top: -7px; right: -9px; font-size: 13px; }
+.qmore { width: 44px; font-size: .8rem; font-weight: 800; color: var(--red); justify-items: start; }
+.qcounter { position: absolute; top: 2px; bottom: 2px; width: 0; border-left: 2px dashed var(--rule); }
+.qs-waste { font-size: .78rem; color: var(--ink2); margin-top: 2px; min-height: 1.3em; }
+.qs-waste b { color: var(--red); font-variant-numeric: tabular-nums; }
+.clip-ctl { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.clip-prog { flex: 1; height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+.clip-fill { height: 100%; width: 0; background: var(--accent); }
+.mood-key { font-size: .74rem; color: var(--muted); margin: 2px 0 8px; }
+.trial-note { font-weight: 650; margin: 12px 0 6px; scroll-margin-top: 64px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud" id="hud"></div>
+  <main id="main"><noscript><div class="card"><p>This game needs JavaScript. Open this file in a web browser such as Chrome, Safari or Edge.</p></div></noscript></main>
+  <footer class="fine"><a href="../lessons/0001-why-lines-form.html">Lesson 1</a> · <a href="../lessons/0002-how-long-is-the-wait.html">Lesson 2</a> · <a href="../lessons/0003-three-levers.html">Lesson 3</a> · <a href="../reference/queueing-cheat-sheet.html">Reference sheet</a><br>A game for the interactive lessons on the technical note “Queueing Fundamentals” (Feldman and Thomas, UVA-OM-1802). Calculated average waits use the note’s time-in-queue formula. The moving pictures are simulations.</footer>
+</div>
+<canvas id="confetti"></canvas>
+<script>
+"use strict";
+/* ===== SHARED SHELL (identical in wait-for-it.html and rain-check.html) ===== */
+function $(sel, root) { return (root || document).querySelector(sel); }
+function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function make(tag, cls, parent, html) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+/* Random numbers. A fresh seed on every page load. */
+function mulberry32(seed) {
+  var t = seed >>> 0;
+  return function () {
+    t = (t + 0x6D2B79F5) >>> 0;
+    var r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+var rand = mulberry32((Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0);
+function rexp(mean) { return -mean * Math.log(1 - rand()); }
+function rnorm() {
+  var u = 1 - rand(), v = rand();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function shuffle(a) {
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; }
+  return a;
+}
+
+/* Formatting */
+function num(x) { return Math.round(x).toLocaleString("en-US"); }
+function money(x) { var r = Math.round(x); return (r < 0 ? "−$" : "$") + Math.abs(r).toLocaleString("en-US"); }
+function pct(x) { return Math.round(x * 100) + "%"; }
+function mins(x) {      // minutes with one decimal, so a hand calculation can be compared with it
+  if (!isFinite(x)) return "\u221e";
+  return (Math.round(x * 10) / 10).toFixed(1) + " min";
+}
+
+var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Count a number up or down inside an element. */
+function countUp(el, from, to, ms, fmt) {
+  if (REDUCED || ms <= 0) { el.textContent = fmt(to); return; }
+  var t0 = performance.now();
+  function step(now) {
+    var k = Math.min(1, (now - t0) / ms);
+    var e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function wait(ms) { return new Promise(function (res) { setTimeout(res, REDUCED ? Math.min(ms, 60) : ms); }); }
+
+function toast(text) {
+  var t = make("div", "toast", document.body, text);
+  setTimeout(function () { t.remove(); }, 1800);
+}
+
+function confetti() {
+  if (REDUCED) return;
+  var cv = $("#confetti"); if (!cv) return;
+  var ctx = cv.getContext("2d");
+  var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+  var colors = ["#2a78d6", "#d2501c", "#1f8f52", "#e6a100", "#cf3a3a", "#7a5cd6"];
+  var parts = [];
+  for (var i = 0; i < 130; i++) {
+    parts.push({ x: W / 2 + (Math.random() - .5) * 120, y: H * .32, vx: (Math.random() - .5) * 13, vy: -Math.random() * 12 - 3,
+      s: 5 + Math.random() * 6, c: colors[i % colors.length], r: Math.random() * 6.28, vr: (Math.random() - .5) * .4 });
+  }
+  var t0 = performance.now();
+  function frame(now) {
+    var age = now - t0;
+    ctx.clearRect(0, 0, W, H);
+    parts.forEach(function (p) {
+      p.vy += .32; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.vx *= .99;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.globalAlpha = Math.max(0, 1 - age / 2200);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .66);
+      ctx.restore();
+    });
+    if (age < 2200) requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* Choice cards. items: [{key, emoji, title, desc, tag}]. Calls onPick(key, button, allButtons). */
+function choiceGrid(parent, items, onPick, cls) {
+  var grid = make("div", "choices" + (cls ? " " + cls : ""), parent);
+  var btns = {};
+  items.forEach(function (it) {
+    var b = make("button", "choice", grid,
+      (it.emoji ? '<span class="c-emoji">' + it.emoji + "</span>" : "") +
+      '<span class="c-title">' + it.title + "</span>" +
+      (it.desc ? '<span class="c-desc">' + it.desc + "</span>" : "") +
+      (it.tag ? '<span class="c-tag">' + it.tag + "</span>" : "") +
+      '<span class="c-mark"></span>');
+    b.type = "button";
+    b.dataset.key = it.key;
+    btns[it.key] = b;
+    b.addEventListener("click", function () { onPick(it.key, b, btns); });
+  });
+  grid.lock = function () { Object.keys(btns).forEach(function (k) { btns[k].disabled = true; }); };
+  grid.unlock = function () { Object.keys(btns).forEach(function (k) { btns[k].disabled = false; }); };
+  grid.btns = btns;
+  return grid;
+}
+/* Mark a prediction: the picked card and the right card. */
+function markChoices(grid, picked, right) {
+  grid.lock();
+  Object.keys(grid.btns).forEach(function (k) {
+    var b = grid.btns[k];
+    if (k === right) { b.classList.add("right"); $(".c-mark", b).textContent = "✓"; }
+    else if (k === picked) { b.classList.add("wrong"); $(".c-mark", b).textContent = "your pick"; }
+    else b.classList.add("dim");
+  });
+  if (picked === right) $(".c-mark", grid.btns[right]).textContent = "✓ your pick";
+}
+
+function tiles(parent, list) {
+  var box = make("div", "tiles fade-in", parent);
+  list.forEach(function (t) {
+    make("div", "tile" + (t.cls ? " " + t.cls : ""), box,
+      '<div class="t-label">' + t.label + '</div><div class="t-value">' + t.value + "</div>" +
+      (t.foot ? '<div class="t-foot">' + t.foot + "</div>" : ""));
+  });
+  return box;
+}
+
+/* "The numbers" box: everything a student needs to calculate the answer instead of guessing.
+   items: lines of data for this screen. formulas: the formulas, folded away until asked for. */
+function numbersBox(parent, items, formulas) {
+  var box = make("div", "numbers", parent);
+  make("div", "n-head", box, "The numbers, if you would rather calculate than guess");
+  make("ul", "", box, items.map(function (x) { return "<li>" + x + "</li>"; }).join(""));
+  if (formulas && formulas.length) {
+    make("details", "", box, "<summary>Show the formulas</summary>" +
+      formulas.map(function (x) { return '<p class="formula">' + x + "</p>"; }).join(""));
+  }
+  return box;
+}
+
+/* Horizontal bars. rows: [{label, sub, value, text, cls, you}], max: value at full width. */
+function barChart(parent, rows, max) {
+  var box = make("div", "bars", parent);
+  var fills = [];
+  rows.forEach(function (r) {
+    var row = make("div", "bar-row" + (r.you ? " you" : ""), box);
+    make("div", "b-head", row, '<span class="b-label">' + r.label + (r.sub ? "<small>" + r.sub + "</small>" : "") +
+      '</span><span class="b-val">' + r.text + "</span>");
+    var track = make("div", "bar-track", row);
+    fills.push({ fill: make("div", "bar-fill" + (r.cls ? " " + r.cls : ""), track), w: Math.max(0, Math.min(1, r.value / max)) });
+  });
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    fills.forEach(function (f) { f.fill.style.width = (f.w * 100) + "%"; });
+  }); });
+  setTimeout(function () { fills.forEach(function (f) { f.fill.style.width = (f.w * 100) + "%"; }); }, 120);
+  return box;
+}
+
+function starsFor(points) { return points >= 85 ? 3 : points >= 50 ? 2 : points > 0 ? 1 : 0; }
+function starRow(n) { return "★★★".slice(0, n) + "<i>" + "★★★".slice(n) + "</i>"; }
+
+/* The game shell: title screen, levels, part break, final screen. */
+function startGame(cfg) {
+  var main = $("#main"), hud = $("#hud");
+  var scores = [], current = -1;
+  var N = cfg.levels.length;
+  function total() { return scores.reduce(function (a, b) { return a + b; }, 0); }
+  function totalStars() { return scores.reduce(function (a, b) { return a + starsFor(b); }, 0); }
+  function getBest() { try { return +localStorage.getItem(cfg.id + "-best") || 0; } catch (e) { return 0; } }
+  function setBest(v) { try { localStorage.setItem(cfg.id + "-best", String(v)); } catch (e) { /* private mode */ } }
+
+  function drawHud() {
+    var pips = "";
+    cfg.levels.forEach(function (lv, i) {
+      if (i > 0 && cfg.levels[i - 1].part !== lv.part) pips += '<span class="pip-gap"></span>';
+      var cls = i < scores.length ? "done" : (i === current ? "now" : "");
+      pips += '<span class="pip ' + cls + '" title="Level ' + (i + 1) + ": " + lv.name + '">' + (i + 1) + "</span>";
+    });
+    hud.innerHTML = '<span class="hud-title">' + cfg.emoji + " " + cfg.title + "</span>" +
+      '<span class="hud-pips">' + pips + "</span>" +
+      '<span class="hud-score"><span class="star">★</span> ' + totalStars() + " · " + total() + " pts</span>";
+  }
+  function show(el) { main.innerHTML = ""; main.appendChild(el); window.scrollTo(0, 0); }
+
+  function titleScreen() {
+    scores = []; current = -1; drawHud();
+    var c = make("div", "card center");
+    var best = getBest();
+    c.innerHTML = '<div class="hero-emoji">' + cfg.emoji + "</div>" +
+      '<p class="kicker">' + cfg.kicker + "</p><h1>" + cfg.title + "</h1>" +
+      '<p class="lede">' + cfg.tagline + "</p>" +
+      '<ul class="facts" style="justify-content:center">' + cfg.facts.map(function (f) { return "<li>" + f + "</li>"; }).join("") + "</ul>" +
+      "<p>" + cfg.blurb + "</p>" +
+      (best ? '<p class="small">Your best so far: <b>' + best + "</b> of " + (N * 100) + " points.</p>" : "");
+    var row = make("div", "btn-row", c); row.style.justifyContent = "center";
+    var go = make("button", "btn", row, "Play ▸"); go.type = "button";
+    go.addEventListener("click", function () { playLevel(0); });
+    show(c);
+  }
+
+  function playLevel(i) {
+    current = i; drawHud();
+    var lv = cfg.levels[i];
+    var c = make("div", "card");
+    make("p", "kicker", c, cfg.parts[lv.part - 1] + " · Level " + (i + 1) + " of " + N);
+    make("h2", "", c, lv.name);
+    var body = make("div", "level-body", c);
+    show(c);
+    var finished = false;
+    lv.run({
+      body: body,
+      finish: function (points, o) {
+        if (finished) return; finished = true;
+        points = Math.max(0, Math.min(100, Math.round(points)));
+        scores[i] = points; drawHud();
+        var st = starsFor(points);
+        var res = make("div", "result", c);
+        var stars = make("div", "stars", res);
+        for (var k = 0; k < 3; k++) make("span", k < st ? "on" : "", stars, "★");
+        make("div", "pts", res, "+" + points + " points");
+        if (o.verdict) make("p", "verdict", res, o.verdict);
+        make("div", "takeaway", res, '<div class="tk-head">💡 Takeaway</div>' + o.takeaway);
+        var row = make("div", "btn-row", res); row.style.justifyContent = "center";
+        var last = i === N - 1;
+        var partEnds = !last && cfg.levels[i + 1].part !== lv.part;
+        var next = make("button", "btn", row, last ? "See my result ▸" : "Next level ▸"); next.type = "button";
+        next.addEventListener("click", function () { if (last) finalScreen(); else if (partEnds) partBreak(i + 1); else playLevel(i + 1); });
+        if (st === 3) confetti();
+        setTimeout(function () { res.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "nearest" }); }, 60);
+      }
+    });
+  }
+
+  function partBreak(nextIndex) {
+    current = nextIndex; drawHud();
+    var part = cfg.levels[nextIndex].part;
+    var c = make("div", "card center");
+    c.innerHTML = '<div class="hero-emoji">' + cfg.partBreak.emoji + "</div>" +
+      '<p class="kicker">Part ' + (part - 1) + " complete · " + totalStars() + " of " + (nextIndex * 3) + " stars</p>" +
+      "<h2>Part " + part + ": " + cfg.parts[part - 1] + "</h2>" +
+      '<p class="lede">' + cfg.partBreak.text + "</p>";
+    var row = make("div", "btn-row", c); row.style.justifyContent = "center";
+    var go = make("button", "btn", row, "Start Part " + part + " ▸"); go.type = "button";
+    go.addEventListener("click", function () { playLevel(nextIndex); });
+    show(c);
+  }
+
+  function finalScreen() {
+    current = N; drawHud();
+    var t = total(), best = getBest(), isBest = t > best;
+    if (isBest) setBest(t);
+    var rank = cfg.ranks[cfg.ranks.length - 1];
+    for (var r = 0; r < cfg.ranks.length; r++) { if (t >= cfg.ranks[r].min) { rank = cfg.ranks[r]; break; } }
+    var c = make("div", "card center");
+    var list = cfg.levels.map(function (lv, i) {
+      return "<li><span>" + (i + 1) + ". " + lv.name + '</span><span class="ls">' + starRow(starsFor(scores[i])) + "</span></li>";
+    }).join("");
+    c.innerHTML = '<div class="hero-emoji">' + rank.emoji + "</div>" +
+      '<p class="kicker">Your rank</p><div class="rank">' + rank.name + "</div>" +
+      '<div class="big-score">' + t + " <small>/ " + (N * 100) + "</small></div>" +
+      '<p class="small">' + totalStars() + " of " + (N * 3) + " stars" +
+      (isBest && best ? " · new personal best!" : (best && !isBest ? " · your best: " + best : "")) + "</p>" +
+      '<ul class="level-list">' + list + "</ul>" +
+      '<div class="takeaway"><div class="tk-head">💡 What to remember</div><ol class="recap">' +
+      cfg.recap.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>";
+    var row = make("div", "btn-row", c); row.style.justifyContent = "center";
+    var share = make("button", "btn", row, "Copy my score"); share.type = "button";
+    share.addEventListener("click", function () {
+      var lines = cfg.emoji + " " + cfg.title + " — " + t + "/" + (N * 100) + " · " + rank.name + "\n" +
+        cfg.levels.map(function (lv, i) { var s = starsFor(scores[i]); return "⭐⭐⭐".slice(0, s) + "▫️▫️▫️".slice(0, (3 - s) * 2); }).join(" ");
+      function fallback() { window.prompt("Copy your score:", lines.replace(/\n/g, "  ")); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lines).then(function () { toast("Score copied"); }, fallback);
+      else fallback();
+    });
+    var again = make("button", "btn ghost", row, "Play again"); again.type = "button";
+    again.addEventListener("click", titleScreen);
+    if (cfg.after) make("p", "small", c, "<br>" + cfg.after);
+    show(c);
+    if (t >= N * 70) confetti();
+  }
+
+  /* A direct link to one level, for class demos: add ?level=4 to the address. */
+  var jump = /[?&]level=(\d+)/.exec(window.location.search);
+  if (jump && +jump[1] >= 1 && +jump[1] <= N) {
+    scores = []; for (var z = 0; z < +jump[1] - 1; z++) scores.push(0);
+    playLevel(+jump[1] - 1);
+  } else titleScreen();
+}
+/* ===== END SHARED SHELL ===== */
+
+/* ===== Wait for It! (queueing game) =====
+   Times are in minutes. One order takes 7 minutes on average.
+   Every wait shown as a result comes from the time-in-queue formula of the technical note,
+   so a student who calculates gets the same number as the game. Every level shows the
+   numbers needed for that calculation. The moving pictures are real simulations of a typical stretch. */
+var SVC = 7;
+
+/* The note's formula: Tq = a × u^sqrt(2(m+1)) / (1 − u) × (CVa² + CVs²) / 2, with u = s / (m × a). */
+function noteWait(a, s, m, cva, cvs) {
+  var u = s / (m * a);
+  if (u >= 1 - 1e-9) return Infinity;
+  return a * Math.pow(u, Math.sqrt(2 * (m + 1))) / (1 - u) * (cva * cva + cvs * cvs) / 2;
+}
+var CVA = "CV<sub>a</sub>", CVS = "CV<sub>s</sub>";
+var FORMULAS = [
+  "<i>u</i> = <i>s</i> / (<i>m</i> × <i>a</i>)",
+  "<i>T<sub>q</sub></i> = <i>a</i> × <i>u</i><sup>√(2(<i>m</i>+1))</sup> / (1 − <i>u</i>) × (" + CVA + "² + " + CVS + "²) / 2",
+  '<span class="formula plain"><i>a</i> is the interarrival time, <i>s</i> the service time, <i>m</i> the number of servers, <i>u</i> the utilization and <i>T<sub>q</sub></i> the average time in queue. With one server the power on <i>u</i> is 2. The formula is explained in <a href="../lessons/0002-how-long-is-the-wait.html" target="_blank" rel="noopener">Lesson 2</a>.</span>'
+];
+function hoursText(x) {
+  var h = Math.floor(x / 60), m = Math.round(x - 60 * h);
+  if (m === 60) { h += 1; m = 0; }
+  return h + " h " + (m < 10 ? "0" : "") + m + " min";
+}
+function one(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+
+/* ---------- Simulation ---------- */
+function genRun(o) {      // o: {a, s, det, horizon, lines}
+  var t = o.det ? -o.a / 2 : 0, out = [], i = 0;
+  for (;;) {
+    t += o.det ? o.a : rexp(o.a);
+    if (t > o.horizon) break;
+    out.push({ id: i++, arr: t, svc: o.det ? o.s : rexp(o.s), line: o.lines > 1 ? Math.floor(rand() * o.lines) : 0 });
+  }
+  return out;
+}
+/* First come, first served. mode "sep": every line has its own server. mode "pool": one line, c servers. */
+function schedule(list, mode, c) {
+  var free = [], i;
+  for (i = 0; i < c; i++) free.push(0);
+  return list.map(function (cu) {
+    var k = 0;
+    if (mode === "sep") k = cu.line;
+    else for (i = 1; i < c; i++) if (free[i] < free[k]) k = i;
+    var start = Math.max(cu.arr, free[k]);
+    free[k] = start + cu.svc;
+    return { id: cu.id, arr: cu.arr, line: mode === "sep" ? cu.line : 0, server: k, start: start, end: start + cu.svc };
+  });
+}
+/* Average wait of the customers who arrive in a window, with prefix sums. */
+function waitIndex(list) {
+  var pre = [0];
+  list.forEach(function (cu, i) { pre.push(pre[i] + (cu.start - cu.arr)); });
+  function lower(t) { var lo = 0, hi = list.length; while (lo < hi) { var m = (lo + hi) >> 1; if (list[m].arr < t) lo = m + 1; else hi = m; } return lo; }
+  return function (t0, t1) { var i0 = lower(t0), i1 = lower(t1); return i1 > i0 ? (pre[i1] - pre[i0]) / (i1 - i0) : 0; };
+}
+/* Pick a stretch of the run that looks like the long run: the average wait in it is close to the target. */
+function pickWindow(tests, dur, warm, end) {
+  var idx = tests.map(function (t) { return waitIndex(t.list); });
+  var good = [], best = warm, bestErr = 1e9;
+  for (var t0 = warm; t0 + dur <= end; t0 += 15) {
+    var worst = 0, ok = true;
+    for (var i = 0; i < tests.length; i++) {
+      var e = Math.abs(idx[i](t0, t0 + dur) - tests[i].target) / tests[i].target;
+      if (e > tests[i].tol) ok = false;
+      if (e / tests[i].tol > worst) worst = e / tests[i].tol;
+    }
+    if (ok) good.push(t0);
+    if (worst < bestErr) { bestErr = worst; best = t0; }
+  }
+  return good.length ? good[Math.floor(rand() * good.length)] : best;
+}
+
+/* ---------- The animated picture of a line ---------- */
+function mood(w) { return w < 2 ? "😀" : w < 10 ? "🙂" : w < 20 ? "😐" : w < 40 ? "😠" : "🤬"; }
+var MOOD_KEY = "😀 no wait · 🙂 a few minutes · 😐 10+ · 😠 20+ · 🤬 40+ minutes in line";
+
+function QueueStage(host, o) {    // o: {label, mode, n, list, waste}
+  var self = this;
+  var ROW = 40, SLOT = 30, CELL = 72;
+  var sep = o.mode === "sep";
+  var cols = sep ? 1 : (o.n <= 2 ? 1 : 2);
+  var rows = sep ? o.n : Math.ceil(o.n / cols);
+  var nLines = sep ? o.n : 1;
+  var wrap = make("div", "qs", host);
+  var head = make("div", "qs-head", wrap);
+  make("span", "", head, o.label);
+  var stat = make("span", "qs-stat", head, "");
+  var field = make("div", "qs-field", wrap);
+  field.style.height = (rows * ROW + 6) + "px";
+  var wasteLine = o.waste ? make("div", "qs-waste", wrap, "") : null;
+  var counter = make("span", "qcounter", field);
+  var cooks = [], mores = [], k;
+  for (k = 0; k < o.n; k++) cooks.push(make("span", "qk idle", field, "🧑‍🍳"));
+  for (k = 0; k < nLines; k++) mores.push(make("span", "qmore", field, ""));
+  var W = 0, headX = 0, maxVis = 1;
+  function layout() {
+    W = field.clientWidth || 300;
+    var blockW = cols * CELL;
+    headX = W - blockW - 14 - SLOT;
+    maxVis = Math.max(2, Math.floor((headX - 44) / SLOT) + 1);
+    counter.style.left = (headX + SLOT + 5) + "px";
+    cooks.forEach(function (e, i) { var p = cookPos(i); e.style.transform = "translate(" + p.x + "px," + p.y + "px)"; });
+    mores.forEach(function (e, l) { e.style.transform = "translate(0px," + lineY(l) + "px)"; });
+  }
+  function cookPos(i) {
+    var r = sep ? i : Math.floor(i / cols), c = sep ? 0 : i % cols;
+    return { x: W - 32 - c * CELL, y: r * ROW + 4 };
+  }
+  function lineY(l) { return sep ? l * ROW + 4 : ((rows - 1) * ROW) / 2 + 4; }
+  window.addEventListener("resize", function () { W = 0; });
+
+  var nodes = {}, active = [], ptr = 0;
+  self.wasted = 0; self.inLine = 0;
+  function tr(x, y) { return "translate(" + x + "px," + y + "px)"; }
+  function place(cu, x, y, vis, face) {
+    var nd = nodes[cu.id];
+    if (!nd) {
+      nd = nodes[cu.id] = make("span", "qc", field, face);
+      nd._face = face; nd._x = x; nd._y = y; nd._vis = vis;
+      nd.style.opacity = "0"; nd.style.transform = tr(x - 16, y);
+      requestAnimationFrame(function () { nd.style.opacity = nd._vis ? "1" : "0"; nd.style.transform = tr(nd._x, nd._y); });
+      return;
+    }
+    if (nd._face !== face) { nd.textContent = face; nd._face = face; }
+    if (nd._x !== x || nd._y !== y) { nd._x = x; nd._y = y; nd.style.transform = tr(x, y); }
+    if (nd._vis !== vis) { nd._vis = vis; nd.style.opacity = vis ? "1" : "0"; }
+  }
+  function leave(cu) {
+    var nd = nodes[cu.id];
+    if (!nd) return;
+    delete nodes[cu.id];
+    nd.style.opacity = "0"; nd.style.transform = tr(nd._x + 6, nd._y - 14);
+    setTimeout(function () { nd.remove(); }, 260);
+  }
+  self.update = function (t, dt) {
+    if (!W) layout();
+    while (ptr < o.list.length && o.list[ptr].arr <= t) { active.push(o.list[ptr]); ptr++; }
+    var waiting = [], busy = [], keep = [], l, i;
+    for (l = 0; l < nLines; l++) waiting.push([]);
+    for (i = 0; i < active.length; i++) {
+      var cu = active[i];
+      if (t >= cu.end) { leave(cu); continue; }
+      keep.push(cu);
+      if (t < cu.start) waiting[cu.line].push(cu); else busy[cu.server] = cu;
+    }
+    active = keep;
+    var total = 0;
+    for (l = 0; l < nLines; l++) {
+      var y = lineY(l), q = waiting[l];
+      total += q.length;
+      for (i = 0; i < q.length; i++) place(q[i], headX - Math.min(i, maxVis) * SLOT, y, i < maxVis, mood(t - q[i].arr));
+      mores[l].textContent = q.length > maxVis ? "+" + (q.length - maxVis) : "";
+    }
+    var wastedNow = false;
+    for (i = 0; i < o.n; i++) {
+      var p = cookPos(i), c = busy[i], cls = "qk";
+      if (c) place(c, p.x - SLOT - 4, p.y, true, mood(c.start - c.arr));
+      else {
+        cls += " idle";
+        if (o.waste && sep) {
+          for (l = 0; l < nLines; l++) if (l !== i && waiting[l].length > 0) { cls += " wasted"; wastedNow = true; break; }
+        }
+      }
+      if (cooks[i].className !== cls) cooks[i].className = cls;
+    }
+    if (wastedNow && dt > 0) self.wasted += dt;
+    self.inLine = total;
+    stat.textContent = "In line: " + total;
+    if (wasteLine) wasteLine.innerHTML = "A cook idle while someone waits at the other truck: <b>" + Math.round(self.wasted) + " min</b>";
+  };
+}
+
+/* Run one or more stages over the same stretch of time. */
+function runClip(o) {     // o: {host, stages, t0, dur, speed, onDone}
+  var ctl = make("div", "clip-ctl", o.host);
+  var prog = make("div", "clip-prog", ctl), fill = make("div", "clip-fill", prog);
+  var skip = make("button", "btn ghost small-btn", ctl, "Skip ▸▸"); skip.type = "button";
+  var startReal = null, last = o.t0, done = false;
+  function end() {
+    if (done) return; done = true;
+    clearTimeout(safety);
+    o.stages.forEach(function (s) { s.update(o.t0 + o.dur, Math.max(0, o.t0 + o.dur - last)); });
+    ctl.remove();
+    o.onDone();
+  }
+  skip.addEventListener("click", end);
+  var safety = setTimeout(end, o.dur / o.speed * 1000 + 2500);    // if the tab is in the background
+  function frame(now) {
+    if (done) return;
+    if (startReal === null) startReal = now;
+    var t = o.t0 + (now - startReal) / 1000 * o.speed;
+    if (t >= o.t0 + o.dur) { end(); return; }
+    o.stages.forEach(function (s) { s.update(t, t - last); });
+    last = t;
+    fill.style.width = ((t - o.t0) / o.dur * 100) + "%";
+    requestAnimationFrame(frame);
+  }
+  o.stages.forEach(function (s) { s.update(o.t0, 0); });
+  requestAnimationFrame(frame);
+  setTimeout(function () { ctl.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "nearest" }); }, 40);
+}
+
+/* ---------- Level 1: variability creates the line ---------- */
+function level1(ctx) {
+  var b = ctx.body, real = noteWait(10, SVC, 1, 1, 1);
+  make("p", "", b, "You run a taco truck with one cook. An order takes <b>7 minutes</b> on average. A customer shows up every <b>10 minutes</b> on average. So the cook is busy 70% of the time, with 30% to spare.");
+  make("p", "", b, "In a clockwork world, with a customer exactly every 10 minutes and every order exactly 7 minutes, nobody ever waits. Real customers are random. The averages stay the same.");
+  numbersBox(b, [
+    "Interarrival time <i>a</i> = 10 minutes. Service time <i>s</i> = 7 minutes. One server: <i>m</i> = 1.",
+    "Clockwork world: no variability, so " + CVA + " = " + CVS + " = 0.",
+    "Real life: " + CVA + " = " + CVS + " = 1."
+  ], FORMULAS);
+  make("p", "ask", b, "In real life, how long does the average customer wait in line?");
+  var points = { "0": 0, "2": 30, "7": 60, "16": 100 };
+  var grid = choiceGrid(b, [
+    { key: "0", title: "0 minutes", desc: "The cook has 30% to spare." },
+    { key: "2", title: "About 2 minutes", desc: "A short line now and then." },
+    { key: "7", title: "About 7 minutes", desc: "One order’s worth." },
+    { key: "16", title: "About 16 minutes", desc: "More than two orders’ worth." }
+  ], function (key) {
+    markChoices(grid, key, "16");
+    var area = make("div", "fade-in", b);
+    make("p", "ask", area, "Watch both worlds. Same averages, same cook.");
+    var clock = schedule(genRun({ a: 10, s: SVC, det: true, horizon: 13000, lines: 1 }), "pool", 1);
+    var live = schedule(genRun({ a: 10, s: SVC, horizon: 13000, lines: 1 }), "pool", 1);
+    var dur = 150, t0 = pickWindow([{ list: live, target: real, tol: .15 }], dur, 400, 12500);
+    var s1 = new QueueStage(area, { label: "Clockwork world", mode: "pool", n: 1, list: clock });
+    var s2 = new QueueStage(area, { label: "Real life (random)", mode: "pool", n: 1, list: live });
+    make("p", "mood-key", area, MOOD_KEY);
+    runClip({ host: area, stages: [s1, s2], t0: t0, dur: dur, speed: 15, onDone: function () {
+      tiles(area, [
+        { label: "Clockwork: average wait", value: "0 min", foot: "10 × 0.7² / 0.3 × 0" },
+        { label: "Real life: average wait", value: mins(real), cls: "bad", foot: "10 × 0.7² / 0.3 × 1" },
+        { label: "Cook idle, in both worlds", value: "30%", foot: "of the time" }
+      ]);
+      ctx.finish(points[key], {
+        verdict: key === "16" ? "Right: " + one(real) + " minutes." : "The answer is " + one(real) + " minutes: more than twice the time it takes to make an order.",
+        takeaway: "<p><b>Variability creates the line.</b> Both worlds have the same capacity and the same demand. In both, the cook is idle 30% of the time.</p>" +
+          "<p>But idle minutes cannot be saved for later. When customers bunch up, or one big order comes in, a line forms and takes a while to clear. Spare capacity alone does not prevent waiting.</p>" +
+          "<p>In the formula, this is the last factor, (" + CVA + "² + " + CVS + "²) / 2. It is 0 in the clockwork world and 1 in real life.</p>"
+      });
+    } });
+  });
+}
+
+/* ---------- Level 2: utilization ---------- */
+var SPOTS = [
+  { key: "park", emoji: "🌳", name: "Quiet Park", u: .5, pts: 65 },
+  { key: "gate", emoji: "🏫", name: "Campus Gate", u: .7, pts: 100 },
+  { key: "office", emoji: "🏢", name: "Office Row", u: .8, pts: 85 },
+  { key: "station", emoji: "🚉", name: "Train Station", u: .9, pts: 25 },
+  { key: "stadium", emoji: "🏟️", name: "Stadium", u: .95, pts: 0 }
+];
+SPOTS.forEach(function (s) {
+  s.a = SVC / s.u;                       // minutes between customers
+  s.perHour = 60 / s.a;
+  s.wait = noteWait(s.a, SVC, 1, 1, 1);
+  s.orders = 40 * s.perHour;             // a 40-hour week
+  s.profit = s.orders * (8 - 0.10 * s.wait);
+});
+function level2(ctx) {
+  var b = ctx.body;
+  make("p", "", b, "Time to pick a parking spot. Busier spots send more customers. Your cook can make <b>8.6 orders an hour</b>, and every spot sends fewer than that. So capacity is enough everywhere.");
+  make("p", "", b, "You earn <b>$8</b> per order. Each minute a customer waits in line costs you <b>10¢</b> in lost tips and repeat business. The truck is open 40 hours a week.");
+  numbersBox(b, [
+    "At every spot: service time <i>s</i> = 7 minutes, one server (<i>m</i> = 1), " + CVA + " = " + CVS + " = 1.",
+    "Interarrival time <i>a</i>, in minutes: " + SPOTS.map(function (s) { return s.name + " " + (Math.round(s.a * 100) / 100); }).join(", ") + ".",
+    "Orders in a week = 40 hours × 60 / <i>a</i>.",
+    "Profit for the week = orders × ($8 − $0.10 × <i>T<sub>q</sub></i>)."
+  ], FORMULAS);
+  var note = make("p", "trial-note", b, "");
+  var tried = {}, trials = 3, phase = "trial";
+  var grid = choiceGrid(b, SPOTS.map(function (s) {
+    return { key: s.key, emoji: s.emoji, title: s.name, desc: s.perHour.toFixed(1) + " customers an hour · cook " + pct(s.u) + " busy", tag: "not tried yet" };
+  }), pick, "rows");
+  var skipRow = make("div", "btn-row", b); skipRow.style.marginTop = "6px";
+  var skipBtn = make("button", "btn ghost small-btn", skipRow, "I have done the math: choose now"); skipBtn.type = "button";
+  skipBtn.addEventListener("click", function () { phase = "commit"; refresh(); });
+  var area = make("div", "", b);
+  var lastSpot = null;
+  function spot(key) { return SPOTS.filter(function (s) { return s.key === key; })[0]; }
+  function setNote() {
+    var seen = lastSpot ? lastSpot.emoji + " " + lastSpot.name + ": average wait " + mins(lastSpot.wait) + ", profit " + money(lastSpot.profit) + " for the week.<br>" : "";
+    note.innerHTML = phase === "trial"
+      ? seen + (lastSpot ? "Try another spot. " : "Try a spot for a week. ") + "Trial weeks left: " + trials + ". After that you choose a spot for good."
+      : seen + "Now choose your spot for good. Any of the five.";
+  }
+  function refresh() {
+    SPOTS.forEach(function (s) {
+      var btn = grid.btns[s.key];
+      btn.classList.remove("picked");
+      btn.disabled = phase === "trial" && !!tried[s.key];
+      if (tried[s.key]) $(".c-tag", btn).textContent = "wait " + mins(s.wait) + " · " + money(s.profit) + " a week";
+    });
+    skipRow.style.display = phase === "trial" ? "" : "none";
+    skipBtn.disabled = false;
+    setNote();
+  }
+  function pick(key) {
+    var s = spot(key);
+    if (phase === "commit") { commit(s); return; }
+    grid.lock(); skipBtn.disabled = true;
+    grid.btns[key].classList.add("picked");
+    area.innerHTML = "";
+    make("p", "ask", area, "A typical stretch of the week at the " + s.name + ":");
+    var list = schedule(genRun({ a: s.a, s: SVC, horizon: 30000, lines: 1 }), "pool", 1);
+    var dur = 120, t0 = pickWindow([{ list: list, target: s.wait, tol: .2 }], dur, 2000, 29000);
+    var stage = new QueueStage(area, { label: s.emoji + " " + s.name + " · cook busy " + pct(s.u), mode: "pool", n: 1, list: list });
+    make("p", "mood-key", area, MOOD_KEY);
+    runClip({ host: area, stages: [stage], t0: t0, dur: dur, speed: 15, onDone: function () {
+      tried[key] = true; trials -= 1; lastSpot = s;
+      tiles(area, [
+        { label: "Orders in the week", value: num(s.orders) },
+        { label: "Average wait in line", value: mins(s.wait), cls: s.wait > 30 ? "bad" : "", foot: s.wait >= 60 ? hoursText(s.wait) : "" },
+        { label: "Orders × $8", value: money(s.orders * 8) },
+        { label: "Cost of waiting", value: money(-s.orders * .1 * s.wait) },
+        { label: "Profit for the week", value: money(s.profit), cls: s.profit < 600 ? "bad" : "good" }
+      ]);
+      if (trials === 0) phase = "commit";
+      refresh();
+      note.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" });
+    } });
+  }
+  function commit(s) {
+    SPOTS.forEach(function (x) { tried[x.key] = true; });
+    refresh();
+    SPOTS.forEach(function (x) { grid.btns[x.key].classList.add(x.key === s.key ? "picked" : "dim"); });
+    grid.lock();
+    note.textContent = "Here is every spot, side by side.";
+    area.innerHTML = "";
+    make("h3", "", area, "Average wait in line, by spot");
+    barChart(area, SPOTS.map(function (x) {
+      return { label: x.emoji + " " + x.name, sub: "cook busy " + pct(x.u), value: x.wait, you: x.key === s.key,
+        cls: x.key === s.key ? "" : "grey", text: mins(x.wait) + " · " + money(x.profit) + (x.key === "gate" ? " ★" : "") };
+    }), 133);
+    make("p", "small", area, "The bar is the wait. The dollar figure is the profit for a week. ★ marks the best spot.");
+    ctx.finish(s.pts, {
+      verdict: s.key === "gate" ? "The Campus Gate is the best spot: " + money(s.profit) + " a week."
+        : "You chose the " + s.name + ": " + money(s.profit) + " a week. The best spot was the Campus Gate, at $1,528.",
+      takeaway: "<p><b>The wait explodes as utilization approaches 100%.</b> Going from 50% to 70% busy adds 9 minutes of waiting. Going from 90% to 95% adds 70.</p>" +
+        "<p>The Stadium brings the most customers and loses money. The line gets so long that the waiting costs more than the orders earn. Some idle time is the price of a short line.</p>"
+    });
+  }
+  refresh();
+}
+
+/* ---------- Level 3: three levers ---------- */
+function level3(ctx) {
+  var b = ctx.body, A = SVC / .9;
+  var today = noteWait(A, SVC, 1, 1, 1);
+  var res = { grill: noteWait(A, 6.3, 1, 1, 1), menu: noteWait(A, SVC, 1, 1, .5), app: noteWait(A, SVC, 1, .5, 1) };
+  var all = noteWait(A, 6.3, 1, .5, .5);
+  make("p", "", b, "Your new permit is for the Train Station. The cook is busy 90% of the time and the average wait is <b>63 minutes</b>.");
+  make("p", "", b, "You can afford one upgrade. None of them adds staff.");
+  numbersBox(b, [
+    "Today: <i>a</i> = 7.78 minutes, <i>s</i> = 7 minutes, <i>m</i> = 1, " + CVA + " = " + CVS + " = 1. Utilization 90%.",
+    "Turbo grill: <i>s</i> = 6.3 minutes. Nothing else changes.",
+    "Short menu: " + CVS + " = 0.5. Nothing else changes.",
+    "Order-ahead app: " + CVA + " = 0.5. Nothing else changes."
+  ], FORMULAS);
+  make("p", "ask", b, "Which one cuts the wait the most?");
+  var grid = choiceGrid(b, [
+    { key: "grill", emoji: "⚡", title: "Turbo grill", desc: "Every order is 10% faster: 6.3 minutes on average instead of 7." },
+    { key: "menu", emoji: "📋", title: "Short menu", desc: "Orders still average 7 minutes, but they are more alike. No more 25-minute monster orders." },
+    { key: "app", emoji: "📱", title: "Order-ahead app", desc: "The same number of customers, arriving at a steadier pace instead of in bunches." }
+  ], function (key) {
+    markChoices(grid, key, "grill");
+    var area = make("div", "fade-in", b);
+    make("h3", "", area, "Average wait in line at the Train Station");
+    function row(k, label, sub) {
+      return { label: label, sub: sub, value: res[k], you: k === key, cls: k === key ? "" : "grey",
+        text: mins(res[k]) + " · −" + (Math.round((1 - res[k] / today) * 1000) / 10) + "%" };
+    }
+    barChart(area, [
+      { label: "Today", sub: "90% busy", value: today, cls: "red", text: mins(today) },
+      row("grill", "⚡ Turbo grill", "81% busy"),
+      row("menu", "📋 Short menu", "90% busy, CV of service 0.5"),
+      row("app", "📱 Order-ahead app", "90% busy, CV of arrivals 0.5")
+    ], today);
+    setTimeout(function () {
+      ctx.finish(key === "grill" ? 100 : 60, {
+        verdict: key === "grill" ? "Right. The grill cuts the wait by more than half." : "Your pick helps a lot. The turbo grill helps even more.",
+        takeaway: "<p><b>Three levers, and none of them adds staff.</b></p>" +
+          "<p>The turbo grill lowers utilization from 90% to 81%. Close to 100%, a small drop in utilization takes a lot off the wait.</p>" +
+          "<p>The short menu and the app leave utilization at 90%. They reduce variability, in service times or in arrivals. Each takes the last factor of the formula from 1 to 0.625, so each cuts the wait by 37.5%.</p>" +
+          "<p>With all three upgrades together, the wait falls from 63 minutes to " + one(all) + ".</p>"
+      });
+    }, REDUCED ? 0 : 1300);
+  }, "wide");
+}
+
+/* ---------- Level 4: pooling two lines ---------- */
+function level4(ctx) {
+  var b = ctx.body;
+  var sepWait = noteWait(10, SVC, 1, 1, 1), poolWait = noteWait(5, SVC, 2, 1, 1);
+  make("p", "", b, "Business is good. You now run <b>two trucks</b> at opposite ends of campus. Each has one cook, its own line, and a customer every 10 minutes. Each cook is busy 70% of the time. You know what that means: a 16-minute average wait.");
+  make("p", "", b, "A new idea: park the trucks side by side and form <b>one line</b> that feeds both cooks. Same customers. Same cooks. Still 70% busy.");
+  numbersBox(b, [
+    "Two lines: each truck has <i>a</i> = 10 minutes, <i>s</i> = 7 minutes, <i>m</i> = 1.",
+    "One line: <i>a</i> = 5 minutes (both streams of customers together), <i>s</i> = 7 minutes, <i>m</i> = 2.",
+    CVA + " = " + CVS + " = 1 in both designs.",
+    "For <i>m</i> = 2 the power on <i>u</i> is √6 = 2.45."
+  ], FORMULAS);
+  make("p", "ask", b, "With one shared line, the average wait becomes…");
+  var points = { "16": 0, "12": 60, "7": 100, "2": 40 };
+  var grid = choiceGrid(b, [
+    { key: "16", title: "Still 16 minutes", desc: "Nothing real has changed." },
+    { key: "12", title: "About 12 minutes", desc: "A little better." },
+    { key: "7", title: "About 7 minutes", desc: "Less than half." },
+    { key: "2", title: "About 2 minutes", desc: "Almost gone." }
+  ], function (key) {
+    markChoices(grid, key, "7");
+    var area = make("div", "fade-in", b);
+    make("p", "ask", area, "The same customers, with the same orders, in both pictures.");
+    var run = genRun({ a: 5, s: SVC, horizon: 13000, lines: 2 });
+    var sepList = schedule(run, "sep", 2), poolList = schedule(run, "pool", 2);
+    var dur = 150, t0 = pickWindow([{ list: sepList, target: sepWait, tol: .2 }, { list: poolList, target: poolWait, tol: .3 }], dur, 400, 12500);
+    var s1 = new QueueStage(area, { label: "Two trucks, two lines", mode: "sep", n: 2, list: sepList, waste: true });
+    var s2 = new QueueStage(area, { label: "Two trucks, one line", mode: "pool", n: 2, list: poolList });
+    make("p", "mood-key", area, MOOD_KEY);
+    runClip({ host: area, stages: [s1, s2], t0: t0, dur: dur, speed: 15, onDone: function () {
+      tiles(area, [
+        { label: "Two lines: average wait", value: mins(sepWait), cls: "bad", foot: "10 × 0.7² / 0.3" },
+        { label: "One line: average wait", value: mins(poolWait), cls: "good", foot: "5 × 0.7^2.45 / 0.3" },
+        { label: "A cook idle while someone waits at the other truck", value: "29%", foot: "of the time. With one line: never." }
+      ]);
+      ctx.finish(points[key], {
+        verdict: key === "7" ? "Right: " + one(poolWait) + " minutes." : "The answer is " + one(poolWait) + " minutes. The wait falls by more than half.",
+        takeaway: "<p><b>Pooling: one line, several servers.</b> Nothing was added. Same cooks, same customers, same utilization. The wait fell from " + one(sepWait) + " minutes to " + one(poolWait) + ".</p>" +
+          "<p>With separate lines, one cook can stand idle while customers wait at the other truck. That happens 29% of the time. With one line it cannot happen. The pooled system uses the same capacity better.</p>"
+      });
+    } });
+  });
+}
+
+/* ---------- Level 5: scale ---------- */
+function level5(ctx) {
+  var b = ctx.body;
+  var one1 = noteWait(10, SVC, 1, 1, 1);
+  var w = { 10: noteWait(1, SVC, 10, 1, 1), 9: noteWait(1, SVC, 9, 1, 1), 8: noteWait(1, SVC, 8, 1, 1) };
+  make("p", "", b, "You now own <b>ten trucks</b> all over town. Each one is the truck you know: one cook, a customer every 10 minutes, a 16-minute wait.");
+  make("p", "", b, "You move all ten cooks into one food hall with a single line. Same customers, same cooks:");
+  tiles(b, [
+    { label: "Ten trucks, ten lines", value: mins(one1), cls: "bad", foot: "average wait" },
+    { label: "One hall, one line, ten cooks", value: mins(w[10]), cls: "good", foot: "average wait, about " + Math.round(w[10] * 60) + " seconds" }
+  ]);
+  make("p", "", b, "With waits this short, you could run the hall with fewer cooks. The city asks for an average wait <b>under 5 minutes</b>.");
+  numbersBox(b, [
+    "Each truck on its own: <i>a</i> = 10 minutes, <i>s</i> = 7 minutes, <i>m</i> = 1.",
+    "The food hall: <i>a</i> = 1 minute (the customers of all ten trucks together), <i>s</i> = 7 minutes, <i>m</i> = the number of cooks.",
+    CVA + " = " + CVS + " = 1.",
+    "The power on <i>u</i> is 4.69 for <i>m</i> = 10, 4.47 for <i>m</i> = 9, 4.24 for <i>m</i> = 8 and 4 for <i>m</i> = 7."
+  ], FORMULAS);
+  make("p", "ask", b, "How many cooks do you keep?");
+  var points = { "10": 40, "9": 70, "8": 100, "7": 0 };
+  var grid = choiceGrid(b, [
+    { key: "10", title: "10 cooks", tag: "70% busy" },
+    { key: "9", title: "9 cooks", tag: "78% busy" },
+    { key: "8", title: "8 cooks", tag: "88% busy" },
+    { key: "7", title: "7 cooks", tag: "100% busy" }
+  ], function (key) {
+    markChoices(grid, key, "8");
+    var c = +key, area = make("div", "fade-in", b);
+    make("p", "ask", area, "The food hall with " + c + " cooks:");
+    var dur = 45, t0, list;
+    if (c === 7) {
+      // At 100% utilization the formula has no value. Show a stretch in which the line is already long and still growing.
+      list = schedule(genRun({ a: 1, s: SVC, horizon: 1500, lines: 1 }), "pool", 7);
+      var idx = waitIndex(list), bestGrow = -1e9; t0 = 300;
+      for (var t = 200; t + dur <= 1450; t += 10) {
+        var w0 = idx(t, t + 10), w1 = idx(t + dur - 10, t + dur);
+        var score = (w0 >= 10 && w0 <= 25 ? 100 : 0) + (w1 - w0);
+        if (score > bestGrow) { bestGrow = score; t0 = t; }
+      }
+    } else {
+      list = schedule(genRun({ a: 1, s: SVC, horizon: 5000, lines: 1 }), "pool", c);
+      t0 = pickWindow([{ list: list, target: w[c], tol: c === 8 ? .25 : .4 }], dur, 300, 4900);
+    }
+    var stage = new QueueStage(area, { label: "One line, " + c + " cooks · " + pct(7 / c) + " busy", mode: "pool", n: c, list: list });
+    make("p", "mood-key", area, MOOD_KEY);
+    runClip({ host: area, stages: [stage], t0: t0, dur: dur, speed: 4.5, onDone: function () {
+      make("h3", "", area, "Average wait in the food hall");
+      barChart(area, [
+        { label: "10 cooks", sub: "70% busy", value: w[10], you: c === 10, cls: c === 10 ? "" : "grey", text: mins(w[10]) },
+        { label: "9 cooks", sub: "78% busy", value: w[9], you: c === 9, cls: c === 9 ? "" : "grey", text: mins(w[9]) },
+        { label: "8 cooks", sub: "88% busy", value: w[8], you: c === 8, cls: c === 8 ? "" : "grey", text: mins(w[8]) + " ★" },
+        { label: "7 cooks", sub: "100% busy", value: one1, you: c === 7, cls: "red", text: "no limit: the line keeps growing" }
+      ], one1);
+      make("p", "small", area, "For comparison: ten separate trucks, each 70% busy, have an average wait of " + one(one1) + " minutes. ★ marks the fewest cooks that keep the wait under 5 minutes. With 7 cooks, 1 − <i>u</i> is zero and the formula has no value.");
+      var verdict = {
+        "8": "Right. Eight cooks keep the wait under 5 minutes: " + mins(w[8]) + ".",
+        "9": "Nine cooks work, but eight are enough: " + mins(w[8]) + ".",
+        "10": "Ten cooks work, but eight are enough: " + mins(w[8]) + ".",
+        "7": "Seven cooks have exactly enough capacity on paper. In practice the line never stops growing."
+      }[key];
+      ctx.finish(points[key], {
+        verdict: verdict,
+        takeaway: "<p><b>Scale makes pooling stronger.</b> Ten separate trucks at 70% busy: a " + one(one1) + "-minute wait. One hall with eight cooks at 88% busy: " + one(w[8]) + " minutes, with two cooks fewer.</p>" +
+          "<p>A large pooled system can run at high utilization and still keep the wait short. The rule from Level 2 still holds, though: at 100% the line grows without bound, pooled or not.</p>"
+      });
+    } });
+  });
+}
+
+
+/* A fresh scenario for every replay. Keep the previous scenario for each level. */
+var previousScenario = {};
+function fresh(key, choices) {
+  var i = Math.floor(rand() * choices.length);
+  if (choices.length > 1 && i === previousScenario[key]) i = (i + 1 + Math.floor(rand() * (choices.length - 1))) % choices.length;
+  previousScenario[key] = i;
+  return choices[i];
+}
+function answerCards(parent, values, right, callback) {
+  var cards=shuffle(values.map(function(v,i){return {key:String(i), title:v.title, desc:v.desc || "", correct:!!v.correct};}));
+  var actual=cards.filter(function(x){return x.correct;})[0].key;
+  var grid=choiceGrid(parent,cards,function(key){markChoices(grid,key,actual); callback(key===actual);});
+}
+function randomLevel1(ctx) {
+  var b=ctx.body;
+  var c=fresh("arrivals",[{s:6,x:4,y:9},{s:7,x:6,y:10},{s:8,x:9,y:13},{s:5,x:5,y:8},{s:9,x:7,y:12},{s:6,x:8,y:11}]);
+  var wait=Math.max(0,c.s-c.x), third=Math.max(0,Math.max(c.s,c.x)+c.s-c.y);
+  make("p","",b,"You run a taco truck. Each order takes <b>"+c.s+" minutes</b>. The average time between arrivals is <b>12 minutes</b>, so capacity exceeds average demand.");
+  make("p","ask",b,"In one possible sequence, customers arrive at minutes <b>0, "+c.x+" and "+c.y+"</b>. Does the second customer wait?");
+  numbersBox(b,["Service time = "+c.s+" minutes per customer.","The first customer begins service at minute 0. Later customers begin when the cook is free."],["The first order finishes at minute "+c.s+". Compare that with the second customer's arrival time."]);
+  var yes=wait>0;
+  answerCards(b,[{title:"Yes",desc:"The cook is still serving the first customer.",correct:yes},{title:"No",desc:"The first order has finished when the second arrives.",correct:!yes}],yes,function(correct){
+    make("p","",b,"The first order finishes at minute <b>"+c.s+"</b>; the second customer arrives at minute <b>"+c.x+"</b>. "+(yes?"They wait "+wait+" minute"+(wait===1?"":"s")+".":"The cook is free, so they do not wait.")+" The third customer's wait is "+third+" minute"+(third===1?"":"s")+".");
+    ctx.finish(correct?100:0,{verdict:correct?"Correct.":"Compare the second arrival with the first order's finish time.",takeaway:"<p><b>Spare capacity does not prevent a line.</b> Variable arrival times can create a rush; idle time in another period cannot be saved for it. This short sequence can occur even when the long-run average is 12 minutes between arrivals.</p>"});
+  });
+}
+function randomLevel2(ctx) {
+  var b=ctx.body, c=fresh("wait",[{a:10,s:7},{a:10,s:8},{a:12,s:6},{a:12,s:9},{a:8,s:6},{a:15,s:9}]);
+  var u=c.s/c.a, w=noteWait(c.a,c.s,1,1,1), flow=w+c.s, iq=w/c.a;
+  var right=+one(w), v2=+(one(w+c.s)), v3=+(one(Math.max(0,w*.5)));
+  make("p","",b,"One cook serves customers at the taco truck. Arrivals and service times vary.");
+  make("p","ask",b,"What is the average time a customer spends <b>in line</b>?");
+  numbersBox(b,["Interarrival time a = "+c.a+" minutes; service time s = "+c.s+" minutes; one server.","CV<sub>a</sub> = CV<sub>s</sub> = 1. Utilization u = "+one(u*100)+"%."],FORMULAS);
+  answerCards(b,[{title:one(right)+" minutes",correct:true},{title:one(v2)+" minutes"},{title:one(v3)+" minutes"}],right,function(correct){
+    make("p","",b,"The formula gives <b>"+one(w)+" minutes in line</b>. Adding service time gives "+one(flow)+" minutes of flow time. Little’s Law gives "+one(iq)+" customers in line on average.");
+    ctx.finish(correct?100:0,{verdict:correct?"Correct.":"The time in queue is "+one(w)+" minutes.",takeaway:"<p>The time in queue excludes service. Flow time adds service, and Little’s Law multiplies the arrival rate by the relevant time.</p>"});
+  });
+}
+function randomLevel3(ctx) {
+  var b=ctx.body,c=fresh("upgrade",[{a:10,s:8,fast:7,cv:.5},{a:10,s:6,fast:5.7,cv:.3},{a:10,s:7,fast:6.5,cv:.4},{a:12,s:9,fast:8.5,cv:.3},{a:12,s:10,fast:9,cv:.6}]);
+  var before=noteWait(c.a,c.s,1,1,1), fast=noteWait(c.a,c.fast,1,1,1), steady=noteWait(c.a,c.s,1,1,c.cv), right=fast<steady?"grill":"menu";
+  make("p","",b,"You can afford <b>one</b> upgrade for the truck. Both leave the arrival rate unchanged.");
+  make("p","ask",b,"Which upgrade gives the shorter average wait?");
+  numbersBox(b,["Today: a = "+c.a+" minutes; s = "+c.s+" minutes; one cook; CV<sub>a</sub> = CV<sub>s</sub> = 1.","Faster grill: service time falls to "+c.fast+" minutes; both CVs stay at 1.","Shorter menu: service time stays "+c.s+" minutes; CV<sub>s</sub> falls to "+c.cv+"; CV<sub>a</sub> stays 1."],FORMULAS);
+  answerCards(b,[{title:"Faster grill",desc:"Reduces the average service time.",correct:right==="grill"},{title:"Shorter menu",desc:"Reduces variability in service.",correct:right==="menu"}],right,function(correct){
+    barChart(b,[{label:"Today",value:before,text:mins(before),cls:"red"},{label:"Faster grill",value:fast,text:mins(fast)},{label:"Shorter menu",value:steady,text:mins(steady)}],before);
+    ctx.finish(correct?100:0,{verdict:correct?"Correct.":"The "+(right==="grill"?"faster grill":"shorter menu")+" gives the shorter wait for these numbers.",takeaway:"<p>Reducing utilization and reducing variability can both shorten waits. Their relative effect depends on the starting system and the size of the change.</p>"});
+  });
+}
+function randomLevel4(ctx) {
+  var b=ctx.body,c=fresh("pool",[{a:10,s:7},{a:12,s:8},{a:10,s:8},{a:12,s:9},{a:8,s:6}]);
+  var separate=noteWait(c.a,c.s,1,1,1), pooled=noteWait(c.a/2,c.s,2,1,1), r=+one(pooled), wrong1=+one(separate), wrong2=+one(pooled*.5);
+  make("p","",b,"Two identical trucks each have their own cook and line. You put the trucks together and let both cooks serve <b>one shared line</b>.");
+  make("p","ask",b,"What is the approximate average wait with one shared line?");
+  numbersBox(b,["Each separate line: a = "+c.a+" minutes, s = "+c.s+" minutes, m = 1.","Shared line: a = "+(c.a/2)+" minutes, s = "+c.s+" minutes, m = 2. Both CVs are 1.","For m = 2, the power on u is √6; use approximately 2.449."],FORMULAS);
+  answerCards(b,[{title:one(r)+" minutes",correct:true},{title:one(wrong1)+" minutes"},{title:one(wrong2)+" minutes"}],r,function(correct){
+    tiles(b,[{label:"Two separate lines",value:mins(separate),cls:"bad"},{label:"One shared line",value:mins(pooled),cls:"good"}]);
+    ctx.finish(correct?100:0,{verdict:correct?"Correct.":"The note's approximation gives "+one(pooled)+" minutes for the shared line.",takeaway:"<p>Pooling lets an available cook serve the next customer in the shared line instead of standing idle while someone waits at another truck.</p><p>The multi-server formula is an approximation; a simulation may give a slightly different average.</p>"});
+  });
+}
+function randomLevel5(ctx) {
+  var b=ctx.body,c=fresh("scale",[{s:6,offset:1},{s:7,offset:2},{s:8,offset:3},{s:9,offset:1},{s:10,offset:2},{s:7,offset:3}]);
+  var low=c.s, candidates=[low,low+1,low+2,low+3], best=low+c.offset;
+  var bestWait=noteWait(1,c.s,best,1,1), previousWait=noteWait(1,c.s,best-1,1,1);
+  var threshold=Number((isFinite(previousWait) ? (previousWait+bestWait)/2 : bestWait*1.3).toFixed(1));
+  make("p","",b,"A food hall has one shared line. A customer arrives every <b>1 minute</b> on average. Each cook takes <b>"+c.s+" minutes</b> per order on average.");
+  make("p","ask",b,"What is the <b>fewest</b> cooks needed to keep the formula's average wait under <b>"+one(threshold)+" minutes</b>?");
+  numbersBox(b,["For the hall: a = 1 minute; s = "+c.s+" minutes; m = the number of cooks; both CVs = 1.","Compare "+candidates.join(", ")+" cooks. With "+low+" cooks, utilization is 100% and the waiting-time formula has no finite value.","The powers √(2(m+1)) for these choices are "+candidates.map(function(n){return n+": "+Math.sqrt(2*(n+1)).toFixed(3);}).join("; ")+"."],FORMULAS);
+  answerCards(b,candidates.map(function(n){return {title:n+" cooks",desc:"",correct:n===best};}),best,function(correct){
+    var rows=candidates.map(function(n){var w=noteWait(1,c.s,n,1,1);return {label:n+" cooks",value:isFinite(w)?w:Math.max(bestWait*3,threshold*1.5),text:isFinite(w)?mins(w):"100% utilization; no finite formula value",cls:n===best?"good":(!isFinite(w)?"red":"grey")};});
+    barChart(b,rows,Math.max(bestWait*3,threshold*1.5));
+    ctx.finish(correct?100:0,{verdict:correct?"Correct: "+best+" cooks.":"The fewest is "+best+" cooks.",takeaway:"<p>With "+best+" cooks, the formula gives "+one(bestWait)+" minutes, below the limit. "+(isFinite(previousWait)?"With "+(best-1)+" cooks, it gives "+one(previousWait)+" minutes, above the limit.":"With "+(best-1)+" cooks, utilization is 100%, so the formula has no finite value.")+"</p>"});
+  });
+}
+startGame({
+ id:"queue-random-preview",title:"Wait for It!",emoji:"🌮",kicker:"After Lesson 3 · Queueing challenge",
+ tagline:"Run a taco truck, manage waits and discover the value of pooling.",
+ facts:["5 levels","New numbers when you play again","100 points per level"],
+ blurb:"Make a decision at each level. The numbers and formulas are available on every screen. Play again for a different set of scenarios.",
+ parts:["Queueing challenge"],partBreak:{emoji:"🌮",text:""},
+ levels:[{part:1,name:"A rush of customers",run:randomLevel1},{part:1,name:"How long is the wait?",run:randomLevel2},{part:1,name:"Choose an upgrade",run:randomLevel3},{part:1,name:"Two lines or one?",run:randomLevel4},{part:1,name:"The food hall",run:randomLevel5}],
+ ranks:[{min:450,name:"Queue Whisperer",emoji:"🏆"},{min:350,name:"Master of the Line",emoji:"🥇"},{min:250,name:"Shift Manager",emoji:"🌮"},{min:150,name:"Line Cook",emoji:"🧑‍🍳"},{min:0,name:"Taco Truck Trainee",emoji:"🌮"}],
+ recap:["Variability can create a line even when average capacity exceeds demand.","Waiting time, flow time and average number in line are related but different quantities.","Reducing utilization or variability can shorten the wait.","Pooling lets several servers serve customers from one line.","A larger pooled system can often operate at higher utilization while keeping waits manageable."],
+ after:'Back to the <a href="../index.html">lessons home page</a> · <a href="../simulation/live-queue.html">Live simulation</a>'
+});
+</script>
+</body>
+</html>
