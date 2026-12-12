@@ -1,1 +1,108 @@
-<!doctype html><title>Simulation loading</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live simulation: a queue in motion</title>
+<link rel="stylesheet" href="../assets/course.css">
+<link rel="stylesheet" href="../assets/queue-live.css">
+<script src="../assets/queue.js" defer></script>
+<script src="../assets/queue-live.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Queueing fundamentals · Live simulation</p>
+<h1>A queue in motion</h1>
+<p class="lede">Set the five inputs of the model and watch customers arrive, wait and leave. The simulation measures the wait and the number of customers, and puts them next to the formulas.</p>
+
+<span class="note">This page uses the symbols and formulas of the technical note "Queueing Fundamentals" (Feldman and Thomas, UVA-OM-1802). It goes with <a href="../lessons/0002-how-long-is-the-wait.html">Lesson 2</a> and <a href="../lessons/0003-three-levers.html">Lesson 3</a>.</span>
+
+<h2 id="inputs">The inputs</h2>
+
+<p>The system has one line and <var>m</var> identical servers. Five inputs describe it: the interarrival time <var>a</var>, the service time <var>s</var>, the number of servers <var>m</var>, and the two coefficients of variation, CV<sub>a</sub> and CV<sub>s</sub>.</p>
+
+<p>The simulation starts with the pooled system from Lesson 3: two servers, one arrival every 5 minutes on average, and a service time of 7 minutes on average. Both CVs equal 1. Press Play.</p>
+
+<div class="panel">
+  <div class="sim" data-live="controls" data-a="5" data-s="7" data-m="2" data-cva="1" data-cvs="1"></div>
+</div>
+
+<h2 id="system">The system</h2>
+
+<p>A customer who finds a free server starts service at once. If every server is busy, the customer joins the line. The line is served in order of arrival.</p>
+
+<div class="panel">
+  <div class="sim" data-live="stage"></div>
+</div>
+
+<h2 id="over-time">The line over time</h2>
+
+<p>The number of customers in line changes from moment to moment. Its running average settles down as the run gets longer. The formulas give this long-run average. They do not give the length of the line at any one moment.</p>
+
+<div class="panel">
+  <div class="sim" data-live="chart"></div>
+</div>
+
+<p>A short run can be far from the long-run average. To get a long run quickly, use "Skip ahead". It adds 20,000 customers at once.</p>
+
+<h2 id="compare">The formulas and the simulation</h2>
+
+<p>The table puts each formula next to what the simulation has measured so far.</p>
+
+<span class="note">The time-in-queue formula is an approximation of the long-run average. See <a href="../lessons/0002-how-long-is-the-wait.html#formula">Lesson 2</a> for the formula and what it assumes.</span>
+
+<div class="panel">
+  <div class="sim" data-live="table"></div>
+</div>
+
+<h2 id="littles-law">Little's Law</h2>
+
+<p>Little's Law says that average inventory = flow rate × average flow time. The simulation measures the two sides separately. It times each customer, which gives the flow rate and the average time. It also counts the customers in each part of the system from moment to moment, which gives the average number directly.</p>
+
+<div class="panel">
+  <div class="sim" data-live="little"></div>
+</div>
+
+<p>In a short run the two columns differ a little, because some customers are still in the system. In a long run they agree.</p>
+
+<h2 id="cv">What the CVs do</h2>
+
+<p>A CV of 0 means that every time equals the average. With a CV of 1 the standard deviation equals the average: most times are shorter than the average and a few are much longer. Move CV<sub>a</sub> and CV<sub>s</sub> and watch the two shapes change. The averages stay where they are.</p>
+
+<div class="panel">
+  <div class="sim" data-live="times"></div>
+</div>
+
+<h2 id="waits">Individual waits</h2>
+
+<p><var>T<sub>q</sub></var> is an average. A customer who arrives in a quiet moment does not wait at all. Others wait much longer than <var>T<sub>q</sub></var>.</p>
+
+<div class="panel">
+  <div class="sim" data-live="waits"></div>
+</div>
+
+<h2 id="try">Things to try</h2>
+
+<p>After each change, press Play or skip ahead, and compare the observed values with the formula values.</p>
+
+<ol class="steps">
+  <li><b>Utilization.</b> Raise the service time from 7 to 9 minutes. Utilization goes from 70% to 90%. Watch the line and the time in queue.</li>
+  <li><b>Variability.</b> Set the service time back to 7 minutes and lower CV<sub>s</sub> to 0, so that every service takes exactly 7 minutes. Then lower CV<sub>a</sub> to 0 as well. With no variability, no line forms.</li>
+  <li><b>Scale.</b> Set both CVs back to 1. Compare three systems that all run at 70% utilization with a service time of 7 minutes: one server with an arrival every 10 minutes, two servers with an arrival every 5 minutes, and ten servers with an arrival every minute.</li>
+  <li><b>Demand above capacity.</b> Take one server, an arrival every 5 minutes and a service time of 7 minutes. Watch what happens to the line.</li>
+</ol>
+
+<h2 id="how">How the simulation works</h2>
+
+<p>Each interarrival time and each service time is drawn at random, with the average and the CV that you set. The times come from a gamma distribution. With a CV of 1 this is the exponential distribution. With a CV of 0 every time equals the average.</p>
+
+<p>The simulation meets the assumptions behind the formula. The line has no limit and every customer stays. The inputs do not change during a run. The servers work at the same speed whatever the length of the line.</p>
+
+<p>Every run starts with an empty system, so the first customers wait less than the long-run average. The effect fades as the run gets longer.</p>
+
+<p class="next">The symbols and formulas on this page are those of the technical note "Queueing Fundamentals" by Feldman and Thomas (UVA-OM-1802, Darden Business Publishing). Back to the <a href="../index.html">lessons</a> or the <a href="../reference/queueing-cheat-sheet.html">reference sheet</a>.</p>
+
+</main>
+</body>
+</html>
