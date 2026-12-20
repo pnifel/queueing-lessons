@@ -9,9 +9,9 @@
 /* ===== SHARED SHELL (identical in wait-for-it.html and rain-check.html) ===== */
 :root {
   color-scheme: light;
-  --bg: #f5f2ea; --card: #fffdf8; --ink: #1c1b19; --ink2: #55524c; --muted: #8c8980; --rule: #e3dfd3;
-  --blue: #2a78d6; --orange: #d2501c; --green: #1f8f52; --red: #cf3a3a; --amber: #d99a00; --gold: #e6a100;
-  --accent: var(--blue); --accent-soft: rgba(42,120,214,.10);
+  --bg: #f4f5f7; --card: #ffffff; --ink: #1a1a1a; --ink2: #5a5f6b; --muted: #8a8f9b; --rule: #c9ccd3;
+  --blue: #2f5fa8; --orange: #e37325; --green: #1f8f52; --red: #a32a1e; --amber: #d99a00; --gold: #e6a100;
+  --accent: var(--blue); --accent-soft: rgba(47,95,168,.10);
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 }
@@ -128,7 +128,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .bar-track { position: relative; height: 14px; background: var(--bg); border-radius: 7px; overflow: hidden; }
 .bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); border-radius: 7px;
   transition: width 1s cubic-bezier(.2,.8,.2,1); min-width: 3px; }
-.bar-fill.grey { background: #b9b5a8; }
+.bar-fill.grey { background: #c9ccd3; }
 .bar-fill.green { background: var(--green); }
 .bar-fill.red { background: var(--red); }
 .bar-row.you .b-label { font-weight: 700; }
@@ -163,7 +163,7 @@ footer.fine a { color: var(--muted); }
 /* ===== END SHARED SHELL ===== */
 
 /* ===== Wait for It! (queueing game) ===== */
-:root { --accent: #d2501c; --accent-soft: rgba(210,80,28,.10); }
+:root { --accent: #e37325; --accent-soft: rgba(227,115,37,.10); }
 .qs { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 8px 10px 6px; margin: 10px 0; }
 .qs-head { display: flex; justify-content: space-between; gap: 10px; font-size: .8rem; font-weight: 700; margin-bottom: 4px; }
 .qs-stat { font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -172,7 +172,7 @@ footer.fine a { color: var(--muted); }
 .qc { transition: transform .22s linear, opacity .22s linear; will-change: transform; }
 .qk { font-size: 24px; transition: opacity .15s; border-radius: 50%; }
 .qk.idle { opacity: .38; }
-.qk.wasted { opacity: 1; background: rgba(207,58,58,.16); box-shadow: 0 0 0 2px var(--red); }
+.qk.wasted { opacity: 1; background: rgba(163,42,30,.16); box-shadow: 0 0 0 2px var(--red); }
 .qk.wasted::after { content: "\1F4A4"; position: absolute; top: -7px; right: -9px; font-size: 13px; }
 .qmore { width: 44px; font-size: .8rem; font-weight: 800; color: var(--red); justify-items: start; }
 .qcounter { position: absolute; top: 2px; bottom: 2px; width: 0; border-left: 2px dashed var(--rule); }
@@ -183,6 +183,13 @@ footer.fine a { color: var(--muted); }
 .clip-fill { height: 100%; width: 0; background: var(--accent); }
 .mood-key { font-size: .74rem; color: var(--muted); margin: 2px 0 8px; }
 .trial-note { font-weight: 650; margin: 12px 0 6px; scroll-margin-top: 64px; }
+</style>
+<style>
+/* Darden colors (2026-12-19): navy headings and buttons, orange accent. */
+:root { --navy: #232d4b; --accent: #232d4b; --accent-soft: rgba(35,45,75,.10); }
+h1, h2, h3 { color: var(--navy); }
+body { border-top: 6px solid var(--navy); }
+.kicker::before { content: ""; display: inline-block; width: .75em; height: .75em; background: #e37325; margin-right: .55em; }
 </style>
 </head>
 <body>
@@ -261,7 +268,7 @@ function confetti() {
   var cv = $("#confetti"); if (!cv) return;
   var ctx = cv.getContext("2d");
   var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
-  var colors = ["#2a78d6", "#d2501c", "#1f8f52", "#e6a100", "#cf3a3a", "#7a5cd6"];
+  var colors = ["#2f5fa8", "#e37325", "#1f8f52", "#e6a100", "#a32a1e", "#7a5cd6"];
   var parts = [];
   for (var i = 0; i < 130; i++) {
     parts.push({ x: W / 2 + (Math.random() - .5) * 120, y: H * .32, vx: (Math.random() - .5) * 13, vy: -Math.random() * 12 - 3,

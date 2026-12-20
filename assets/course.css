@@ -3,29 +3,29 @@
 
 :root {
   color-scheme: light;
-  --surface: #fcfcfb;
-  --surface-2: #f4f3ef;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --muted: #898781;
-  --rule: #e1e0d9;
-  --series-1: #2a78d6;
+  --surface: #ffffff;
+  --surface-2: #f4f5f7;
+  --ink: #1a1a1a;
+  --ink-2: #5a5f6b;
+  --muted: #5a5f6b;
+  --rule: #c9ccd3;
+  --series-1: #2f5fa8;
   --good: #0ca30c;
-  --critical: #d03b3b;
-  --link: #1f5fae;
+  --critical: #a32a1e;
+  --link: #2f5fa8;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --surface: #1a1a19;
-    --surface-2: #242422;
-    --ink: #f0efec;
-    --ink-2: #c3c2b7;
-    --rule: #2c2c2a;
-    --series-1: #3987e5;
-    --link: #7fb2f0;
+    --surface: #151a2b;
+    --surface-2: #1f2540;
+    --ink: #eef0f5;
+    --ink-2: #c2c7d6;
+    --rule: #34416b;
+    --series-1: #7ba1de;
+    --link: #9db8ea;
   }
 }
 
@@ -208,3 +208,16 @@ th var { text-transform: none; font-family: var(--serif); font-size: 0.86rem; }
   .sim-tip, .sim-controls { display: none; }
   a { color: #000; }
 }
+
+/* Darden colors (2026-12-19): navy headings, navy rules, orange accent. Taken from the Uncle Coco contract worksheet. */
+:root { --navy: #232d4b; --orange: #e37325; --heading: #232d4b; }
+@media (prefers-color-scheme: dark) { :root { --heading: #c9d3f0; --muted: #9aa0b3; --critical: #e0685c; } }
+:root { --series-2: #e37325; }
+@media (prefers-color-scheme: dark) { :root { --series-2: #e37325; } }
+h1, h2, h3, caption, .sim-title { color: var(--heading); }
+h1 { font-weight: 600; border-bottom: 2px solid var(--heading); padding-bottom: 0.5rem; margin-bottom: 1rem; }
+.kicker { color: var(--heading); }
+.kicker::before { content: ""; display: inline-block; width: 0.75em; height: 0.75em; background: var(--orange); margin-right: 0.55em; }
+th { color: var(--heading); border-bottom: 1.5px solid var(--heading); }
+.box { border-left-color: var(--orange); }
+.timeline b { color: var(--heading); }
